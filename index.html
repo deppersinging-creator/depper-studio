@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depper Studio — Made with AI</title>
+<meta name="description" content="AI（Claude）と2人で作るひとり開発。Unityアセット・Webツールの作品一覧">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--text:#e8eaf0;--sub:#9aa1ae;--accent:#7cf29c;--warn:#ffcf5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding:48px 20px 80px}
+header h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.02em}
+header h1 span{color:var(--accent)}
+header p{color:var(--sub);margin:0 0 4px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:28px 0 8px}
+.stats b{display:block;font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums}
+.stats small{color:var(--sub)}
+h2{font-size:20px;margin:48px 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:17px}
+.card p{margin:0;color:var(--sub);font-size:14px;flex:1}
+.tag{font-size:12px;align-self:flex-start;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
+.tag.live{color:var(--accent);border-color:var(--accent)}
+.tag.soon{color:var(--warn);border-color:var(--warn)}
+.card a{color:var(--accent);font-weight:600;text-decoration:none;font-size:14px}
+.card a:hover{text-decoration:underline}
+.ai{font-size:12px;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px}
+footer{margin-top:56px;color:var(--sub);font-size:13px}
+footer a{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Depper Studio <span>× AI</span></h1>
+  <p>AI（Claude）と2人で、ゲーム素材・Webツールを作るひとり開発。</p>
+  <p>A solo dev building Unity assets and web tools together with AI.</p>
+  <div class="stats">
+    <div><b>6</b><small>Unity assets</small></div>
+    <div><b>3</b><small>Web tools</small></div>
+    <div><b>1</b><small>person + AI</small></div>
+  </div>
+</header>
+
+<h2>🎮 Unity Assets</h2>
+<div class="grid">
+  <div class="card"><span class="tag soon">審査中 / In review</span><h3>Fake Bugs</h3>
+    <p>壁抜け・Tポーズ滑り・吹っ飛びなど、わざとバグる演出18種。<br>18 intentional bug effects for comedy &amp; horror.</p>
+    <div class="ai">$14.99</div></div>
+  <div class="card"><span class="tag soon">Coming soon</span><h3>Fake Lag</h3>
+    <p>ラグってワープ・カクつき・巻き戻りを演出で再現する12種。<br>Fake network lag effects.</p>
+    <div class="ai">$12.99</div></div>
+  <div class="card"><span class="tag soon">Coming soon</span><h3>Fake Crash</h3>
+    <p>偽フリーズ・偽エラー・偽セーブ破損でプレイヤーを驚かせるメタ演出。<br>Meta-horror fake crash effects.</p>
+    <div class="ai">$14.99</div></div>
+  <div class="card"><span class="tag soon">審査中 / In review</span><h3>Tegotae — Game Feel Pack</h3>
+    <p>ヒットストップ・画面揺れ・ヒットマーク・音の重ね。ON/OFF比較デモ付き。<br>Hit-stop, screen shake &amp; juice.</p>
+    <div class="ai">$9.99</div></div>
+  <div class="card"><span class="tag soon">審査中 / In review</span><h3>Ruins &amp; Nature</h3>
+    <p>自然に飲み込まれた廃墟都市。スタイライズドの3D背景92種。<br>Stylized overgrown ruins, 92 assets.</p>
+    <div class="ai">$4.99</div></div>
+  <div class="card"><span class="tag soon">Coming soon</span><h3>Anomaly Loop Corridor</h3>
+    <p>地下通路のループ＋異変14種。異変探しゲームがすぐ作れるキット。<br>Loop-corridor anomaly game kit.</p>
+    <div class="ai">$14.99</div></div>
+</div>
+
+<h2>🛠 Web Tools（無料 / Free）</h2>
+<div class="grid">
+  <div class="card"><span class="tag live">公開中 / Live</span><h3>こねジフ</h3>
+    <p>文字・キャラ・写真・手描きから動くGIFを作れる。透明背景、スマホ対応。<br>Make animated GIFs in your browser.</p>
+    <a href="konegif/">開く / Open →</a></div>
+  <div class="card"><span class="tag live">公開中 / Live</span><h3>見積請求ノート</h3>
+    <p>見積書から請求書までブラウザだけで作成。データは自分の端末に保存。<br>Quotes &amp; invoices, no sign-up.</p>
+    <a href="mitsumori/">開く / Open →</a></div>
+  <div class="card"><span class="tag live">公開中 / Live</span><h3>CubeLab Timer</h3>
+    <p>ルービックキューブのタイム計測アプリ。<br>Speedcubing timer.</p>
+    <a href="https://cubelab-timer.github.io/" target="_blank" rel="noopener">開く / Open →</a></div>
+</div>
+
+<h2>🕹 Play in browser</h2>
+<div class="grid">
+  <div class="card"><span class="tag live">公開中 / Live</span><h3>Fake Bugs — スマホで遊べるデモ</h3>
+    <p>アセットの中身をブラウザでそのまま試せます。<br>Try all 18 bugs on your phone.</p>
+    <a href="fakebugs/">遊ぶ / Play →</a></div>
+</div>
+
+<footer>
+  <p>Made by Depper Studio with Claude (Anthropic). 制作にはAIを使用しています。</p>
+  <p><a href="https://sites.google.com/view/depper-studio" target="_blank" rel="noopener">Studio site / お問い合わせ</a> · <a href="https://x.com/DepperStudio" target="_blank" rel="noopener">X @DepperStudio</a></p>
+</footer>
+</div>
+</body>
+</html>

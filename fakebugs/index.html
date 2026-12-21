@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Fake Bugs デモ</title>
+<link rel="icon" href="TemplateData/icon.png">
+<link rel="apple-touch-icon" href="TemplateData/icon.png">
+<link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="cover">
+  <h1>Fake Bugs</h1>
+  <p id="note">画面がチカチカするバグがあります。光の点滅が苦手な人は気をつけてください。</p>
+  <div id="bar"><i></i></div>
+  <p id="state">読み込み中</p>
+  <button id="go" hidden>はじめる</button>
+  <p><a href="../" style="color:inherit">← Depper Studio 作品一覧</a></p>
+</div>
+<script src="Build/web.loader.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), canvas = $('unity-canvas'), state = $('state');
+  const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const fail = m => { state.textContent = m; $('bar').hidden = true; };
+  const config = {
+    arguments: [],
+    dataUrl: 'Build/web.data',
+    frameworkUrl: 'Build/web.framework.js',
+    codeUrl: 'Build/web.wasm',
+    streamingAssetsUrl: 'StreamingAssets',
+    companyName: "Depper Studio",
+    productName: "Fake Bugs",
+    productVersion: "1.0",
+    matchWebGLToCanvasSize: true,
+    // Sharp enough to read, light enough for a phone.
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2),
+    showBanner: (msg, type) => { if (type === 'error') fail('起動できませんでした。ページを開き直してください。'); console.log(msg); }
+  };
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  if (!document.createElement('canvas').getContext('webgl2')) fail('このブラウザでは動きません。SafariかChromeを最新版にしてください。');
+  else createUnityInstance(canvas, config, p => {
+    $('bar').firstElementChild.style.width = Math.round(p * 100) + '%';
+    state.textContent = '読み込み中 ' + Math.round(p * 100) + '%';
+  }).then(u => {
+    window.unityInstance = u;
+    $('bar').hidden = true;
+    state.textContent = phone ? '音が出ます。iPhoneは消音スイッチを切ってください。' : '音が出ます。';
+    $('go').hidden = false;
+    $('go').onclick = () => { $('cover').remove(); canvas.focus(); };
+  }).catch(e => { console.error(e); fail('起動できませんでした。ページを開き直してください。'); });
+}
+</script>
+</body>
+</html>

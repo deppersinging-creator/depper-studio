@@ -1,0 +1,10 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120f1f; overscroll-behavior: none; position: fixed; inset: 0; }
+#unity-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; box-sizing: border-box; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: #120f1f; color: #f5f2ff; font: 16px/1.6 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; text-align: center; }
+#cover h1 { margin: 0; font-size: 44px; line-height: 1.1; text-shadow: -3px 0 #00ebff, 3px 0 #ff1e6e; }
+#cover p { margin: 0; max-width: 30em; }
+#bar { width: min(280px, 80%); height: 8px; border-radius: 4px; background: #37304f; overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; background: #ff5c6b; }
+#bar[hidden], #go[hidden] { display: none; }
+#go { font: bold 18px/1 system-ui, sans-serif; padding: 18px 40px; border: 0; border-radius: 12px; background: #ff5c6b; color: #1c0a10; }

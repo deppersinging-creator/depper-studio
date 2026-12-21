@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 情報漏れ防止: このページは外部への通信(fetch/送信)を一切できない。読み込めるのはExcel処理ライブラリだけ -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>見積請求ノート</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+/* Layout: 左に入力、右にA4の書類プレビュー。狭い画面では縦に並ぶ */
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --ink:#1f2a33; --muted:#5d6b76; --line:#cfd6dc;
+  --accent:#24506e; --accent-ink:#ffffff; --shu:#c23b22; --ok:#2e7d4f; --warn:#a86a00;
+  --paper:#ffffff; --paper-ink:#1a1a1a;
+  --font-ui:"Yu Gothic UI","Yu Gothic","Meiryo",system-ui,sans-serif;
+  --font-doc:"Yu Mincho","YuMincho","Hiragino Mincho ProN","MS Mincho",serif;
+  --font-num:"Consolas","Cascadia Mono","Menlo",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151b20; --panel:#1e262d; --ink:#e3e9ee; --muted:#9aa8b3; --line:#34414b;
+  --accent:#6ea6cc; --accent-ink:#0d1a24; --shu:#e2694f; --ok:#5fbf86; --warn:#e0a640; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151b20; --panel:#1e262d; --ink:#e3e9ee; --muted:#9aa8b3; --line:#34414b;
+  --accent:#6ea6cc; --accent-ink:#0d1a24; --shu:#e2694f; --ok:#5fbf86; --warn:#e0a640; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 var(--font-ui)}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--panel);border-bottom:1px solid var(--line)}
+header.top h1{margin:0;font-size:18px;letter-spacing:.04em}
+.lock{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:2px 10px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.tabs button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:6px;font:inherit;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+main{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view{display:grid;gap:16px}
+.split{grid-template-columns:minmax(0,1fr) minmax(0,820px);align-items:start}
+@media (max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px;min-width:0}
+.card h2{margin:0;font-size:15px}
+.card p.help{margin:0;color:var(--muted);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:14px var(--font-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;width:100%;min-width:0}
+textarea{resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--shu);border-color:var(--shu)}
+.btn:disabled{opacity:.5;cursor:default}
+.items-wrap{overflow-x:auto}
+table.items{border-collapse:collapse;width:100%;min-width:620px}
+table.items th{font-size:12px;color:var(--muted);text-align:left;font-weight:normal;padding:2px 4px}
+table.items td{padding:2px 3px}
+table.items td.amt{text-align:right;font-family:var(--font-num);white-space:nowrap}
+table.items input,table.items select{padding:4px 6px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px}
+.msg{font-size:13px;padding:8px 10px;border-radius:6px;border:1px solid var(--line)}
+.msg.ok{color:var(--ok);border-color:currentColor}.msg.err{color:var(--shu);border-color:currentColor}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.chip.est{color:var(--accent)}.chip.inv{color:var(--shu)}
+.list{display:grid;gap:6px}
+.list .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.list .it .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+code{font-family:var(--font-num);background:var(--bg);padding:0 4px;border-radius:3px}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.keys code{border:1px solid var(--line)}
+.imgprev{max-height:60px;max-width:160px;border:1px dashed var(--line)}
+
+/* ===== A4書類 ===== */
+.paper-wrap{overflow-x:auto}
+.sheet{--doc:var(--accent);width:794px;min-height:1123px;margin:0 auto;background:var(--paper);color:var(--paper-ink);
+  padding:56px 56px 48px;font:13px/1.55 var(--font-doc);box-shadow:0 1px 4px rgba(0,0,0,.18);color-scheme:light}
+.sheet h3{margin:0 0 22px;text-align:center;font-size:26px;letter-spacing:.5em;font-weight:600;color:var(--doc)}
+.sheet .hd{display:grid;grid-template-columns:1fr 280px;gap:20px}
+.sheet .to{font-size:18px;border-bottom:1px solid #333;padding-bottom:2px;margin-bottom:10px}
+.sheet .meta{text-align:right;font-size:12px}
+.sheet .from{position:relative;margin-top:10px;font-size:12px;line-height:1.6}
+.sheet .from .nm{font-size:15px;font-weight:600}
+.sheet .from img.seal{position:absolute;right:0;top:4px;width:64px;height:64px;object-fit:contain;opacity:.9}
+.sheet .from img.logo{max-height:40px;max-width:180px;display:block;margin-bottom:4px}
+.sheet .total{display:flex;align-items:baseline;gap:14px;margin:18px 0 6px;border-bottom:2px solid var(--doc);padding-bottom:4px;width:70%}
+.sheet .total b{font-size:24px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.sheet table{width:100%;border-collapse:collapse;margin-top:14px}
+.sheet th{background:var(--doc);color:#fff;font-weight:normal;padding:4px 6px;font-size:12px}
+.sheet td{border-bottom:1px solid #bbb;padding:4px 6px;height:26px}
+.sheet td.n{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet .sum{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:10px}
+.sheet .sum table{margin:0}
+.sheet .sum td{border-bottom:1px solid #bbb}
+.sheet .box{border:1px solid #999;padding:8px 10px;font-size:12px;white-space:pre-wrap;min-height:60px}
+.sheet .lbl{font-size:11px;color:#555;margin-top:12px}
+
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  header.top,.no-print,.view>.card{display:none!important}
+  main{padding:0}
+  .view{display:block}
+  .paper-wrap{overflow:visible}
+  .sheet{box-shadow:none;margin:0;width:210mm;min-height:297mm}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>見積請求ノート</h1>
+  <span class="lock" title="このページは外部に通信できない設定(CSP)で動いています">● 外部送信なし（このPCの中だけで保存）</span>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="edit" aria-selected="true">書類を作る</button>
+    <button role="tab" data-tab="list" aria-selected="false">保存した書類</button>
+    <button role="tab" data-tab="company" aria-selected="false">自社情報</button>
+    <button role="tab" data-tab="tpl" aria-selected="false">Excelテンプレ</button>
+    <button role="tab" data-tab="safe" aria-selected="false">データ管理</button>
+  </nav>
+</header>
+
+<main>
+<!-- ===== 書類を作る ===== -->
+<section class="view split" id="v-edit">
+  <div class="view" style="gap:16px">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="docHead">書類</h2>
+        <div class="row">
+          <button class="btn" id="bNew">新しい見積</button>
+          <button class="btn primary" id="bConvert">請求書に変換</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <label>書類<select id="fType"><option value="estimate">見積書</option><option value="invoice">請求書</option></select></label>
+        <label>書類番号<input id="fNo"></label>
+        <label>発行日<input id="fDate" type="date"></label>
+        <label id="lDue">支払期限<input id="fDue" type="date"></label>
+        <label id="lValid">見積の有効期限<input id="fValid" placeholder="発行日から30日"></label>
+      </div>
+      <div class="grid2">
+        <label>宛先（お客さん）<input id="fTo" placeholder="株式会社〇〇建設"></label>
+        <label>敬称<select id="fHonor"><option>御中</option><option>様</option></select></label>
+        <label>件名<input id="fSubject" placeholder="〇〇邸 外壁塗装工事"></label>
+        <label>工事場所<input id="fSite" placeholder="横手市〇〇町1-2-3"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>かんたん入力</h2>
+      <p class="help">1行に1項目。「品目 数量単位 単価」の順で書くと明細になる。「一式」「18万」「2,500円」などもOK。読み取りはこのPCの中だけで行う。</p>
+      <textarea id="quick" rows="5">外壁塗装 120㎡ 2500
+足場一式 18万
+高圧洗浄 120㎡ 単価200
+養生 一式 35,000
+廃材処分 2t 15000</textarea>
+      <div class="row">
+        <button class="btn primary" id="bParse">明細に追加</button>
+        <span class="help" id="parseMsg"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>明細</h2><button class="btn" id="bAddRow">行を追加</button></div>
+      <div class="items-wrap"><table class="items">
+        <thead><tr><th style="width:36%">品目</th><th>数量</th><th>単位</th><th>単価(税抜)</th><th>税率</th><th style="text-align:right">金額</th><th></th></tr></thead>
+        <tbody id="itemsBody"></tbody>
+      </table></div>
+      <label>備考<textarea id="fNote" rows="3" placeholder="例: 天候により工期が前後する場合があります"></textarea></label>
+    </div>
+
+    <div class="card no-print">
+      <h2>出力</h2>
+      <div class="row">
+        <button class="btn primary" id="bPrint">印刷 / PDFで保存</button>
+        <button class="btn" id="bExcel">自社テンプレでExcel出力</button>
+        <button class="btn" id="bSave">保存</button>
+      </div>
+      <div id="outMsg" class="msg" hidden></div>
+      <p class="help">PDFにするときは、印刷画面で送信先を「PDFに保存」にする。</p>
+    </div>
+  </div>
+  <div class="paper-wrap"><div class="sheet" id="sheet"></div></div>
+</section>
+
+<!-- ===== 保存した書類 ===== -->
+<section class="view" id="v-list" hidden>
+  <div class="card">
+    <h2>保存した書類</h2>
+    <p class="help">このPCのこのブラウザにだけ保存されている。開くと編集できる。</p>
+    <div class="list" id="docList"></div>
+  </div>
+</section>
+
+<!-- ===== 自社情報 ===== -->
+<section class="view" id="v-company" hidden>
+  <div class="card">
+    <h2>自社情報</h2>
+    <p class="help">一度入れると、すべての書類に入る。インボイス制度の登録番号は「T＋13桁」。</p>
+    <div class="grid2">
+      <label>会社名・屋号<input id="cName"></label>
+      <label>代表者<input id="cRep"></label>
+      <label>郵便番号<input id="cZip"></label>
+      <label>住所<input id="cAddr"></label>
+      <label>電話<input id="cTel"></label>
+      <label>メール<input id="cMail"></label>
+      <label>登録番号（インボイス）<input id="cReg" placeholder="T1234567890123"></label>
+      <label>書類の色<input id="cColor" type="color" value="#24506e"></label>
+    </div>
+    <span id="regMsg" class="help"></span>
+    <label>振込先（請求書に入る）<textarea id="cBank" rows="2" placeholder="〇〇銀行 〇〇支店 普通 1234567 カ）〇〇"></textarea></label>
+    <div class="grid2">
+      <label>ロゴ画像<input id="cLogo" type="file" accept="image/*"><img id="cLogoPrev" class="imgprev" alt="" hidden></label>
+      <label>印影画像（角印）<input id="cSeal" type="file" accept="image/*"><img id="cSealPrev" class="imgprev" alt="" hidden></label>
+    </div>
+    <div class="row"><button class="btn" id="bClrImg">画像を消す</button><span class="help">自動で保存される。</span></div>
+  </div>
+</section>
+
+<!-- ===== Excelテンプレ ===== -->
+<section class="view" id="v-tpl" hidden>
+  <div class="card">
+    <h2>自社のExcelテンプレを使う</h2>
+    <p class="help">今使っているExcelの見積書・請求書に、下の「目印」を書き込んでおく。出力すると、目印のところに中身が入った同じ見た目のExcelができる。ファイルはこのPCの中から出ない。</p>
+    <ol class="help" style="margin:0;padding-left:20px">
+      <li>まず「サンプルを保存」で見本を見る（目印の入れ方がわかる）。</li>
+      <li>自社のExcelの、宛先や合計を書くセルに目印を入れて保存。</li>
+      <li>明細は、1行目のセルに <code>{{明細.品目}}</code> などを入れる。下の空き行に順に入る（空き行は明細の数だけ用意しておく）。</li>
+      <li>ここで取り込む。見積用と請求用は別々に登録できる（同じファイルでもOK）。</li>
+    </ol>
+    <div class="keys" id="keyList"></div>
+    <div class="grid2">
+      <label>見積書のテンプレ<input id="tEst" type="file" accept=".xlsx"><span id="tEstName" class="help">未登録</span></label>
+      <label>請求書のテンプレ<input id="tInv" type="file" accept=".xlsx"><span id="tInvName" class="help">未登録</span></label>
+    </div>
+    <div class="row">
+      <button class="btn" id="bSample">サンプルを保存</button>
+      <button class="btn" id="bTplCheck">登録したテンプレを確認</button>
+      <button class="btn danger" id="bTplClr">テンプレを外す</button>
+    </div>
+    <div id="tplMsg" class="msg" hidden></div>
+  </div>
+</section>
+
+<!-- ===== データ管理 ===== -->
+<section class="view" id="v-safe" hidden>
+  <div class="card">
+    <h2>情報を漏らさないための仕組み</h2>
+    <ul class="help" style="margin:0;padding-left:20px;font-size:13px">
+      <li>このページは<b>外部への送信を禁止する設定（CSP）</b>で動く。入力した内容・テンプレ・画像はネットに出ない。</li>
+      <li>読み込むのはExcelを扱う部品（ExcelJS）だけ。部品はこちらから何も受け取らない。</li>
+      <li>保存先は<b>このPCのこのブラウザの中</b>だけ。ほかのPCや人からは見えない。</li>
+      <li>かんたん入力の読み取りもPCの中で行う。AIサービスには送らない。</li>
+      <li>共有PCで使うときは、使い終わったら下の「全部消す」で消す。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>バックアップ</h2>
+    <p class="help">PCを替えるときや念のための控え。ファイルには会社の情報が入るので、置き場所に注意。</p>
+    <div class="row">
+      <button class="btn" id="bBackup">バックアップを保存</button>
+      <label class="btn" style="display:inline-block">バックアップから戻す<input id="fRestore" type="file" accept=".json" hidden></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>全部消す</h2>
+    <div class="row">
+      <button class="btn danger" id="bWipe">このPCのデータを全部消す</button>
+      <span id="wipeConfirm" hidden><button class="btn danger" id="bWipeYes">本当に消す</button> <button class="btn" id="bWipeNo">やめる</button></span>
+    </div>
+    <div id="safeMsg" class="msg" hidden></div>
+  </div>
+</section>
+</main>
+<style>@media print{.studio-back{display:none!important}}</style>
+<p class="studio-back" style="text-align:center;margin:16px"><a href="../" style="color:var(--muted)">← Depper Studio 作品一覧</a></p>
+
+<script>
+"use strict";
+const KEY="kinv_v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen=n=>"¥"+Math.round(n||0).toLocaleString("ja-JP");
+const num=n=>Math.round(n||0).toLocaleString("ja-JP");
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const addDays=(iso,n)=>{const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const endOfNextMonth=iso=>{const d=new Date(iso+"T00:00:00");const e=new Date(d.getFullYear(),d.getMonth()+2,0);return `${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,"0")}-${String(e.getDate()).padStart(2,"0")}`};
+const jdate=iso=>{if(!iso)return"";const [y,m,d]=iso.split("-").map(Number);return `${y}年${m}月${d}日`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- 保存 ---------- */
+let S={company:{name:"",rep:"",zip:"",addr:"",tel:"",mail:"",reg:"",bank:"",color:"#24506e",logo:"",seal:""},docs:[],tpl:{estimate:null,invoice:null},cur:null,seq:{}};
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S={...S,...o,company:{...S.company,...o.company},tpl:{...S.tpl,...o.tpl}}}}catch(e){}}
+let saveTimer=null;
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){showMsg("outMsg","保存できなかった（ブラウザの保存容量がいっぱいか、保存が禁止されている）。バックアップを取ってから画像やテンプレを小さくして。",false)}},250)}
+
+function nextNo(type,date){
+  const p=type==="estimate"?"Q":"I";const ym=(date||today()).slice(0,7).replace("-","");
+  const k=p+ym;S.seq[k]=(S.seq[k]||0)+1;return `${p}-${ym}-${String(S.seq[k]).padStart(3,"0")}`;
+}
+function newDoc(type="estimate"){
+  const d=today();
+  return {id:uid(),type,no:nextNo(type,d),date:d,due:endOfNextMonth(d),valid:"発行日から30日",to:"",honor:"御中",subject:"",site:"",items:[],note:"",from:null,saved:false};
+}
+const cur=()=>S.docs.find(d=>d.id===S.cur);
+
+/* ---------- 計算（インボイス: 税率ごとに1回だけ端数処理=切り捨て） ---------- */
+function calc(doc){
+  const by={};let sub=0;
+  doc.items.forEach(it=>{const a=Math.round((+it.qty||0)*(+it.price||0));it.amount=a;sub+=a;by[it.rate]=(by[it.rate]||0)+a});
+  const rates=Object.keys(by).map(Number).sort((a,b)=>b-a).map(r=>({rate:r,base:by[r],tax:Math.floor(by[r]*r/100)}));
+  const tax=rates.reduce((s,r)=>s+r.tax,0);
+  return {sub,tax,total:sub+tax,rates};
+}
+
+/* ---------- かんたん入力の読み取り ---------- */
+const UNITS="㎡|m2|m²|平米|m|ｍ|本|枚|台|個|箇所|ヶ所|カ所|か所|日|人工|人|式|t|kg|L|坪|セット|回|時間|h|缶|袋|基|棟|部屋|件";
+function toHalf(s){return s.replace(/[０-９．，]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g," ")}
+function money(tok){const m=tok.replace(/^[¥￥]/,"").replace(/円$/,"").match(/^([\d,]+(?:\.\d+)?)(万|千)?$/);if(!m)return null;let v=parseFloat(m[1].replace(/,/g,""));if(m[2]==="万")v*=10000;if(m[2]==="千")v*=1000;return v}
+function parseLine(line){
+  let s=toHalf(line).trim();if(!s)return null;
+  s=s.replace(/[×\*@＠](?=[¥￥]?[\d,.]+(?:万|千)?円?(?:\s|$))/g," ").replace(/単価/g," ").replace(/[、\t]/g," ");
+  s=s.replace(/(\S)一式/,"$1 一式");
+  const t=s.split(/\s+/).filter(Boolean);
+  let price=null,qty=null,unit="";
+  if(t.length>1){const v=money(t[t.length-1]);if(v!==null){price=v;t.pop()}}
+  const uRe=new RegExp(`^(\\d+(?:\\.\\d+)?)(${UNITS})?$`);
+  for(let i=t.length-1;i>=1;i--){
+    if(t[i]==="一式"){qty=1;unit="式";t.splice(i,1);break}
+    const m=t[i].match(uRe);if(m&&(m[2]||price!==null)){qty=parseFloat(m[1]);unit=(m[2]||"").replace(/m2|m²|平米/,"㎡");t.splice(i,1);break}
+  }
+  if(price===null&&t.length>1){const v=money(t[t.length-1]);if(v!==null){price=v;t.pop()}}
+  const name=t.join(" ");if(!name)return null;
+  if(qty===null){qty=1;unit=unit||"式"}
+  return {name,qty,unit,price:price??0,rate:10,ok:price!==null};
+}
+
+/* ---------- 画面: 入力 ---------- */
+const F={fType:"type",fNo:"no",fDate:"date",fDue:"due",fValid:"valid",fTo:"to",fHonor:"honor",fSubject:"subject",fSite:"site",fNote:"note"};
+function fillForm(){
+  const d=cur();for(const [id,k] of Object.entries(F))$(id).value=d[k]??"";
+  $("lDue").hidden=d.type!=="invoice";$("lValid").hidden=d.type!=="estimate";
+  $("bConvert").hidden=d.type!=="estimate";
+  $("docHead").textContent=(d.type==="estimate"?"見積書":"請求書")+(d.from?`（${d.from} から変換）`:"");
+  renderItems();renderSheet();
+}
+for(const [id,k] of Object.entries(F)){$(id).addEventListener("input",()=>{const d=cur();d[k]=$(id).value;if(k==="type")fillForm();else renderSheet();save()})}
+
+function renderItems(){
+  const d=cur();const tb=$("itemsBody");tb.innerHTML="";
+  d.items.forEach((it,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td><input data-k="name" value="${esc(it.name)}" aria-label="品目"></td>
+      <td><input data-k="qty" class="num" inputmode="decimal" value="${esc(it.qty)}" style="width:70px" aria-label="数量"></td>
+      <td><input data-k="unit" value="${esc(it.unit)}" style="width:56px" aria-label="単位"></td>
+      <td><input data-k="price" class="num" inputmode="numeric" value="${esc(it.price)}" style="width:100px" aria-label="単価"></td>
+      <td><select data-k="rate" aria-label="税率"><option value="10"${it.rate==10?" selected":""}>10%</option><option value="8"${it.rate==8?" selected":""}>8%</option></select></td>
+      <td class="amt">${num((+it.qty||0)*(+it.price||0))}</td>
+      <td><button class="x" title="この行を消す" aria-label="この行を消す">×</button></td>`;
+    tr.querySelectorAll("[data-k]").forEach(el=>el.addEventListener("input",()=>{
+      const k=el.dataset.k;let v=el.value;if(k==="qty"||k==="price")v=toHalf(v).replace(/,/g,"");if(k==="rate")v=+v;
+      it[k]=v;tr.querySelector(".amt").textContent=num((+it.qty||0)*(+it.price||0));renderSheet();save();
+    }));
+    tr.querySelector(".x").onclick=()=>{d.items.splice(i,1);renderItems();renderSheet();save()};
+    tb.appendChild(tr);
+  });
+}
+$("bAddRow").onclick=()=>{cur().items.push({name:"",qty:1,unit:"式",price:0,rate:10});renderItems();renderSheet();save()};
+$("bParse").onclick=()=>{
+  const lines=$("quick").value.split(/\n/);const add=[],ng=[];
+  lines.forEach(l=>{const r=parseLine(l);if(!r)return;if(!r.ok)ng.push(r.name);delete r.ok;add.push(r)});
+  cur().items.push(...add);renderItems();renderSheet();save();
+  $("parseMsg").textContent=`${add.length}行を追加した。`+(ng.length?` 単価が読めなかった行: ${ng.join("、")}（明細で直して）`:"");
+};
+$("bNew").onclick=()=>{const d=newDoc("estimate");S.docs.unshift(d);S.cur=d.id;fillForm();save()};
+$("bConvert").onclick=()=>{
+  const e=cur();const d=today();
+  const inv={...JSON.parse(JSON.stringify(e)),id:uid(),type:"invoice",no:nextNo("invoice",d),date:d,due:endOfNextMonth(d),from:e.no,saved:false};
+  e.saved=true;S.docs.unshift(inv);S.cur=inv.id;fillForm();save();showMsg("outMsg",`見積 ${e.no} から請求書 ${inv.no} を作った。見積はそのまま残っている。`,true);
+};
+$("bSave").onclick=()=>{cur().saved=true;save();showMsg("outMsg","保存した（このPCの中）。",true)};
+$("bPrint").onclick=()=>{cur().saved=true;save();window.print()};
+
+/* ---------- A4プレビュー ---------- */
+function renderSheet(){
+  const d=cur(),c=S.company,k=calc(d),isE=d.type==="estimate";
+  const rows=d.items.map(it=>`<tr><td>${esc(it.name)}${it.rate==8?" ※":""}</td><td class="n">${esc(it.qty)}</td><td>${esc(it.unit)}</td><td class="n">${num(it.price)}</td><td class="n">${num(it.amount)}</td></tr>`);
+  while(rows.length<12)rows.push(`<tr><td></td><td></td><td></td><td></td><td></td></tr>`);
+  const rateRows=k.rates.map(r=>`<tr><td>${r.rate}%対象</td><td class="n">${num(r.base)}</td></tr><tr><td>消費税(${r.rate}%)</td><td class="n">${num(r.tax)}</td></tr>`).join("");
+  const s=$("sheet");s.style.setProperty("--doc",c.color||"#24506e");
+  s.innerHTML=`
+  <h3>${isE?"御見積書":"請求書"}</h3>
+  <div class="hd">
+    <div>
+      <div class="to">${esc(d.to)||"&nbsp;"} ${esc(d.honor)}</div>
+      ${d.subject?`<div>件名：${esc(d.subject)}</div>`:""}
+      ${d.site?`<div>工事場所：${esc(d.site)}</div>`:""}
+      <div style="margin-top:8px">${isE?"下記の通り御見積申し上げます。":"下記の通りご請求申し上げます。"}</div>
+      <div class="total"><span>${isE?"御見積金額":"ご請求金額"}</span><b>${yen(k.total)}-</b><span style="font-size:11px">（税込）</span></div>
+      ${isE?`<div style="font-size:12px">有効期限：${esc(d.valid)}</div>`:`<div style="font-size:12px">お支払期限：${jdate(d.due)}</div>`}
+    </div>
+    <div>
+      <div class="meta">発行日 ${jdate(d.date)}<br>No. ${esc(d.no)}</div>
+      <div class="from">
+        ${c.logo?`<img class="logo" src="${c.logo}" alt="">`:""}
+        <div class="nm">${esc(c.name)||"（自社情報タブで会社名を入れる）"}</div>
+        ${c.rep?`<div>${esc(c.rep)}</div>`:""}
+        ${c.zip||c.addr?`<div>〒${esc(c.zip)} ${esc(c.addr)}</div>`:""}
+        ${c.tel?`<div>TEL ${esc(c.tel)}</div>`:""}
+        ${c.mail?`<div>${esc(c.mail)}</div>`:""}
+        ${c.reg?`<div>登録番号 ${esc(c.reg)}</div>`:""}
+        ${c.seal?`<img class="seal" src="${c.seal}" alt="">`:""}
+      </div>
+    </div>
+  </div>
+  <table><thead><tr><th style="width:46%">品目</th><th>数量</th><th>単位</th><th>単価</th><th>金額</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+  <div class="sum">
+    <div>${k.rates.some(r=>r.rate===8)?'<div style="font-size:11px">※は軽減税率(8%)対象</div>':""}</div>
+    <table><tbody><tr><td>小計(税抜)</td><td class="n">${num(k.sub)}</td></tr>${rateRows}<tr><td><b>合計</b></td><td class="n"><b>${num(k.total)}</b></td></tr></tbody></table>
+  </div>
+  ${!isE&&c.bank?`<div class="lbl">お振込先</div><div class="box" style="min-height:0">${esc(c.bank)}</div>`:""}
+  <div class="lbl">備考</div><div class="box">${esc(d.note)}</div>`;
+}
+
+/* ---------- 保存した書類 ---------- */
+function renderList(){
+  const L=$("docList");const docs=S.docs.filter(d=>d.saved||d.id===S.cur);
+  if(!docs.length){L.innerHTML='<p class="help">まだない。「書類を作る」で保存するとここに並ぶ。</p>';return}
+  L.innerHTML="";
+  docs.forEach(d=>{const k=calc(d);const el=document.createElement("div");el.className="it";
+    el.innerHTML=`<span class="chip ${d.type==="estimate"?"est":"inv"}">${d.type==="estimate"?"見積":"請求"}</span>
+    <span class="t"><span class="mono">${esc(d.no)}</span>　${esc(d.to)} ${esc(d.subject)}</span>
+    <span class="mono">${yen(k.total)}</span><span class="row"><button class="btn" data-a="open">開く</button><button class="btn danger" data-a="del">消す</button></span>`;
+    el.querySelector('[data-a="open"]').onclick=()=>{S.cur=d.id;save();go("edit")};
+    const del=el.querySelector('[data-a="del"]');
+    del.onclick=()=>{if(del.dataset.armed){S.docs=S.docs.filter(x=>x.id!==d.id);if(S.cur===d.id){if(!S.docs.length)S.docs.push(newDoc());S.cur=S.docs[0].id}save();renderList()}else{del.dataset.armed=1;del.textContent="本当に消す"}};
+    L.appendChild(el)});
+}
+
+/* ---------- 自社情報 ---------- */
+const C={cName:"name",cRep:"rep",cZip:"zip",cAddr:"addr",cTel:"tel",cMail:"mail",cReg:"reg",cBank:"bank",cColor:"color"};
+function fillCompany(){for(const [id,k] of Object.entries(C))$(id).value=S.company[k]||(k==="color"?"#24506e":"");imgPrev();regCheck()}
+for(const [id,k] of Object.entries(C)){$(id).addEventListener("input",()=>{S.company[k]=$(id).value;if(k==="reg")regCheck();save()})}
+function regCheck(){const v=(S.company.reg||"").trim();$("regMsg").textContent=!v?"":/^T\d{13}$/.test(v)?"登録番号の形はOK。":"登録番号は「T」＋数字13桁で入れる（例 T1234567890123）。"}
+function readImg(file,cb){if(!file)return;if(file.size>1.5e6){alert0("画像が大きすぎる（1.5MBまで）。");return}const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(file)}
+function alert0(t){$("regMsg").textContent=t}
+$("cLogo").onchange=e=>readImg(e.target.files[0],u=>{S.company.logo=u;imgPrev();save()});
+$("cSeal").onchange=e=>readImg(e.target.files[0],u=>{S.company.seal=u;imgPrev();save()});
+$("bClrImg").onclick=()=>{S.company.logo="";S.company.seal="";imgPrev();save()};
+function imgPrev(){for(const [k,id] of [["logo","cLogoPrev"],["seal","cSealPrev"]]){$(id).hidden=!S.company[k];if(S.company[k])$(id).src=S.company[k]}}
+
+/* ---------- Excelテンプレ ---------- */
+function tplValues(d){
+  const c=S.company,k=calc(d),isE=d.type==="estimate";
+  const r10=k.rates.find(r=>r.rate===10)||{base:0,tax:0},r8=k.rates.find(r=>r.rate===8)||{base:0,tax:0};
+  return {"書類名":isE?"御見積書":"請求書","書類番号":d.no,"発行日":jdate(d.date),"支払期限":jdate(d.due),"有効期限":d.valid,
+    "宛先":d.to,"敬称":d.honor,"宛先敬称":`${d.to} ${d.honor}`,"件名":d.subject,"工事場所":d.site,"備考":d.note,
+    "小計":k.sub,"消費税":k.tax,"合計":k.total,"10%対象":r10.base,"10%消費税":r10.tax,"8%対象":r8.base,"8%消費税":r8.tax,
+    "会社名":c.name,"代表者":c.rep,"郵便番号":c.zip,"住所":c.addr,"電話":c.tel,"メール":c.mail,"登録番号":c.reg,"振込先":c.bank};
+}
+const ITEM_KEYS=["No","品目","数量","単位","単価","金額","税率"];
+(function keys(){const ks=Object.keys(tplValues(newDocPreview()));$("keyList").innerHTML=ks.map(k=>`<code>{{${esc(k)}}}</code>`).join("")+ITEM_KEYS.map(k=>`<code>{{明細.${k}}}</code>`).join("")})();
+function newDocPreview(){return {type:"estimate",no:"",date:today(),due:today(),valid:"",to:"",honor:"",subject:"",site:"",note:"",items:[]}}
+
+function cellText(v){if(v==null)return null;if(typeof v==="string")return v;if(v.richText)return v.richText.map(t=>t.text).join("");return null}
+const b64ToBuf=b=>{const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
+const bufToB64=buf=>{const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+
+async function inspect(buf){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);
+  const found=new Set();let itemRow=0;
+  wb.eachSheet(ws=>ws.eachRow({includeEmpty:false},row=>row.eachCell(cell=>{const t=cellText(cell.value);if(!t)return;
+    (t.match(/\{\{[^}]+\}\}/g)||[]).forEach(m=>{found.add(m.slice(2,-2));if(m.startsWith("{{明細."))itemRow=itemRow||row.number})})));
+  return {found:[...found],itemRow};
+}
+async function fillTemplate(b64,d){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(b64ToBuf(b64));
+  const V=tplValues(d);calc(d);const warn=[];
+  wb.eachSheet(ws=>{
+    // 明細行を探す
+    let iRow=0;const cols={};
+    ws.eachRow({includeEmpty:false},row=>row.eachCell(cell=>{const t=cellText(cell.value);const m=t&&t.match(/^\s*\{\{明細\.([^}]+)\}\}\s*$/);if(m){iRow=iRow||row.number;if(row.number===iRow)cols[cell.col]=m[1]}}));
+    if(iRow){
+      const n=Math.max(d.items.length,1);
+      for(let r=iRow+1;r<iRow+n;r++){ws.getRow(r).eachCell(cell=>{const t=cellText(cell.value);if(t&&t.includes("{{"))warn.push(`「${ws.name}」の明細が入りきらない（${r}行目に別の目印がある）。空き行を増やして。`)})}
+      const base=ws.getRow(iRow);
+      for(let i=0;i<n;i++){
+        const it=d.items[i];const row=ws.getRow(iRow+i);
+        for(const [col,key] of Object.entries(cols)){
+          const cell=row.getCell(+col);if(i>0)cell.style=JSON.parse(JSON.stringify(base.getCell(+col).style||{}));
+          if(!it){cell.value=null;continue}
+          const v={No:i+1,"品目":it.name,"数量":+it.qty||0,"単位":it.unit,"単価":+it.price||0,"金額":it.amount,"税率":it.rate+"%"}[key];
+          cell.value=v===undefined?null:v;
+        }
+      }
+    }
+    // ほかの目印
+    ws.eachRow({includeEmpty:false},row=>row.eachCell(cell=>{
+      const t=cellText(cell.value);if(!t||!t.includes("{{"))return;
+      const whole=t.match(/^\s*\{\{([^}]+)\}\}\s*$/);
+      if(whole&&typeof V[whole[1]]==="number"){cell.value=V[whole[1]];return}
+      cell.value=t.replace(/\{\{([^}]+)\}\}/g,(m,k)=>k in V?String(V[k]??""):(k.startsWith("明細.")?"":m));
+    }));
+  });
+  return {buf:await wb.xlsx.writeBuffer(),warn};
+}
+function download(data,name,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function libOk(id){if(window.ExcelJS)return true;showMsg(id,"Excelの部品を読み込めていない。ネットにつないでページを開き直して。",false);return false}
+
+async function regTpl(kind,file){
+  if(!file||!libOk("tplMsg"))return;
+  try{const buf=await file.arrayBuffer();const info=await inspect(buf);
+    S.tpl[kind]={name:file.name,b64:bufToB64(buf)};save();showTplNames();
+    const unknown=info.found.filter(k=>!(k in tplValues(newDocPreview()))&&!k.startsWith("明細."));
+    showMsg("tplMsg",`${file.name} を登録した。見つかった目印: ${info.found.length}個`+(info.itemRow?`（明細は${info.itemRow}行目から）`:"（明細の目印なし）")+(unknown.length?`。知らない目印: ${unknown.join("、")}（綴りを確認して）`:""),!unknown.length);
+  }catch(e){showMsg("tplMsg","読み込めなかった。.xlsx形式のファイルか確認して（.xlsは不可。Excelで「名前を付けて保存」→ .xlsx にする）。",false)}
+}
+$("tEst").onchange=e=>regTpl("estimate",e.target.files[0]);
+$("tInv").onchange=e=>regTpl("invoice",e.target.files[0]);
+function showTplNames(){$("tEstName").textContent=S.tpl.estimate?S.tpl.estimate.name:"未登録";$("tInvName").textContent=S.tpl.invoice?S.tpl.invoice.name:"未登録"}
+$("bTplClr").onclick=()=>{S.tpl={estimate:null,invoice:null};save();showTplNames();showMsg("tplMsg","テンプレを外した。",true)};
+$("bTplCheck").onclick=async()=>{if(!libOk("tplMsg"))return;const out=[];for(const k of ["estimate","invoice"]){const t=S.tpl[k];if(!t)continue;const i=await inspect(b64ToBuf(t.b64));out.push(`${k==="estimate"?"見積":"請求"}: ${t.name} / 目印 ${i.found.join("・")}`)}showMsg("tplMsg",out.join("\n")||"まだ登録していない。",!!out.length)};
+$("bExcel").onclick=async()=>{
+  if(!libOk("outMsg"))return;const d=cur();const t=S.tpl[d.type]||S.tpl.estimate||S.tpl.invoice;
+  if(!t){showMsg("outMsg","テンプレが未登録。「Excelテンプレ」タブで登録して（サンプルもある）。",false);return}
+  try{const {buf,warn}=await fillTemplate(t.b64,d);d.saved=true;save();
+    download(buf,`${d.type==="estimate"?"見積書":"請求書"}_${d.no}_${d.to||"宛先なし"}.xlsx`,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    showMsg("outMsg",warn.length?warn.join("\n"):`「${t.name}」の形でExcelを保存した。`,!warn.length);
+  }catch(e){showMsg("outMsg","Excelを作れなかった: "+e.message,false)}
+};
+$("bSample").onclick=async()=>{
+  if(!libOk("tplMsg"))return;
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet("見積書");
+  ws.pageSetup={paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0};
+  ws.columns=[{width:5},{width:34},{width:9},{width:7},{width:13},{width:15}];
+  const thin={style:"thin",color:{argb:"FF999999"}};const yenFmt='"¥"#,##0';
+  ws.mergeCells("A1:F1");Object.assign(ws.getCell("A1"),{value:"{{書類名}}"});ws.getCell("A1").font={size:20,bold:true};ws.getCell("A1").alignment={horizontal:"center"};
+  ws.getCell("E3").value="No. {{書類番号}}";ws.getCell("E4").value="{{発行日}}";
+  ws.mergeCells("A3:C3");ws.getCell("A3").value="{{宛先敬称}}";ws.getCell("A3").font={size:14,underline:true};
+  ws.getCell("A5").value="件名：{{件名}}";ws.getCell("A6").value="工事場所：{{工事場所}}";
+  ws.getCell("A8").value="合計金額(税込)";ws.mergeCells("C8:D8");ws.getCell("C8").value="{{合計}}";ws.getCell("C8").numFmt=yenFmt;ws.getCell("C8").font={size:16,bold:true};
+  ws.getCell("E6").value="{{会社名}}";ws.getCell("E6").font={bold:true};ws.getCell("E7").value="{{住所}}";ws.getCell("E8").value="TEL {{電話}}";ws.getCell("E9").value="登録番号 {{登録番号}}";
+  const head=["No","品目","数量","単位","単価","金額"];const hr=ws.getRow(11);head.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font={color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF24506E"}};c.alignment={horizontal:"center"}});
+  const ir=ws.getRow(12);["{{明細.No}}","{{明細.品目}}","{{明細.数量}}","{{明細.単位}}","{{明細.単価}}","{{明細.金額}}"].forEach((v,i)=>{ir.getCell(i+1).value=v});
+  for(let r=12;r<=26;r++)for(let c=1;c<=6;c++){const cell=ws.getRow(r).getCell(c);cell.border={bottom:thin};if(c>=5)cell.numFmt="#,##0"}
+  [["小計","{{小計}}"],["消費税","{{消費税}}"],["合計","{{合計}}"]].forEach(([l,v],i)=>{const r=28+i;ws.getCell(`E${r}`).value=l;ws.getCell(`F${r}`).value=v;ws.getCell(`F${r}`).numFmt="#,##0";ws.getCell(`F${r}`).border={bottom:thin}});
+  ws.getCell("A32").value="お振込先：{{振込先}}";ws.getCell("A33").value="備考：{{備考}}";
+  download(await wb.xlsx.writeBuffer(),"サンプルテンプレ_見積請求.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  showMsg("tplMsg","サンプルを保存した。開くと {{ }} の目印の入れ方がわかる。そのまま登録して試すこともできる（明細は15行まで）。",true);
+};
+
+/* ---------- データ管理 ---------- */
+$("bBackup").onclick=()=>{download(JSON.stringify(S),`見積請求ノート_控え_${today()}.json`,"application/json");showMsg("safeMsg","バックアップを保存した。会社の情報が入っているので、人に渡さないこと。",true)};
+$("fRestore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.company||!Array.isArray(o.docs))throw 0;S=o;if(!S.docs.length)S.docs.push(newDoc());if(!cur())S.cur=S.docs[0].id;save();initAll();showMsg("safeMsg","バックアップから戻した。",true)}catch(_){showMsg("safeMsg","このファイルは見積請求ノートのバックアップではない。",false)}};
+$("bWipe").onclick=()=>{$("wipeConfirm").hidden=false};
+$("bWipeNo").onclick=()=>{$("wipeConfirm").hidden=true};
+$("bWipeYes").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S={company:{name:"",rep:"",zip:"",addr:"",tel:"",mail:"",reg:"",bank:"",color:"#24506e",logo:"",seal:""},docs:[],tpl:{estimate:null,invoice:null},cur:null,seq:{}};boot();$("wipeConfirm").hidden=true;showMsg("safeMsg","このPCのデータを全部消した。",true)};
+
+/* ---------- 共通 ---------- */
+function showMsg(id,t,ok){const m=$(id);m.hidden=false;m.className="msg "+(ok?"ok":"err");m.style.whiteSpace="pre-wrap";m.textContent=t}
+function go(tab){document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!=="v-"+tab);
+  if(tab==="edit")fillForm();if(tab==="list")renderList();if(tab==="company")fillCompany();if(tab==="tpl")showTplNames()}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function initAll(){fillCompany();showTplNames();go("edit")}
+function boot(){
+  load();
+  if(!S.docs.length){ // 初回は見本の書類を入れておく（見本と分かるように）
+    const d=newDoc("estimate");d.to="（見本）株式会社サンプル建設";d.subject="（見本）〇〇邸 外壁塗装工事";d.site="横手市〇〇町1-2-3";
+    d.items=[{name:"外壁塗装（シリコン）",qty:120,unit:"㎡",price:2500,rate:10},{name:"足場",qty:1,unit:"式",price:180000,rate:10},{name:"高圧洗浄",qty:120,unit:"㎡",price:200,rate:10}];
+    d.note="見本の書類。「新しい見積」で白紙から作れる。";S.docs.push(d);
+  }
+  if(!cur())S.cur=S.docs[0].id;initAll();save();
+}
+boot();
+</script>
+</body>
+</html>
