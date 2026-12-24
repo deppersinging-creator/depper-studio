@@ -15,6 +15,7 @@ header{padding-block:18px 10px}
 header .in{display:flex;align-items:end;gap:8px 20px;flex-wrap:wrap}
 h1{font:400 clamp(32px,5vw,46px)/1.05 "Mochiy Pop One","M PLUS Rounded 1c",sans-serif;margin:0}
 header p{margin:0}
+#govid{background:var(--hot);color:var(--hotink);margin-left:auto}
 h2{font:400 clamp(22px,3vw,30px)/1.25 "Mochiy Pop One","M PLUS Rounded 1c",sans-serif;margin:0 0 14px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -51,6 +52,8 @@ input[type=file]:focus-visible+label{outline:3px solid var(--hot)}
 label.b{display:inline-flex;align-items:center;cursor:pointer}
 small{font-size:14px}
 progress{width:100%;height:16px;accent-color:var(--hot)}
+#vslot video{display:block;width:100%;max-height:260px;background:#000;border-radius:14px}
+#vinfo{font-weight:800;margin:8px 0}
 #out{margin-bottom:16px;background:var(--soft);border-radius:18px;padding:14px;text-align:center}
 #out img{max-width:100%;max-height:300px;border-radius:10px}
 #out p{margin:8px 0}
@@ -62,7 +65,7 @@ footer{background:var(--ink);color:var(--bg);padding-block:20px;font-size:14px}
 footer p{margin:0}
 @media(max-width:700px){#app{grid-template-columns:minmax(0,1fr);gap:12px}#left{top:0;z-index:2;background:var(--bg);margin-inline:-16px;padding:6px 16px 8px}#box{height:34vh;border-radius:18px;padding:6px}#tpl button,#tpl canvas{width:104px}#tpl canvas{height:104px}header p{font-size:15px}#tabs .b{padding:6px 11px}#bar{flex-wrap:nowrap}#bar .b{white-space:nowrap;padding-inline:12px}#bar .go{flex:1}#out{scroll-margin-top:calc(34vh + 96px)}}
 </style></head><body>
-<header><div class="in"><h1>こねジフ</h1><p>キャラ・文字・写真をこねて、自分だけのGIFを作る。</p></div></header>
+<header><div class="in"><h1>こねジフ</h1><p>キャラ・文字・写真をこねて、自分だけのGIFを作る。</p><button class="b" id="govid">🎬 動画から切り抜く</button></div></header>
 <main>
 <div class="in"><div id="tpl" aria-label="見本から始める"></div></div>
 <div class="in" id="app">
@@ -82,6 +85,7 @@ footer p{margin:0}
  <div><h3>YouTubeのコメント</h3><p>スマホアプリで、用意されたGIFを検索して選ぶ方式と報じられています（2026年10月時点）。自分のファイルを直接送れるかは未確認です。画像を選ぶボタンが出ている人は、そこで試してください。</p></div>
  <div><h3>X・Discordなど</h3><p>画像と同じように、保存したGIFを添付して送ります。容量で断られたら「軽い」で作り直してください。</p></div>
  <div><h3>配信の画面（OBS）</h3><p>背景を「透明」にして保存し、OBSの「画像」か「メディアソース」に入れると、キャラだけが画面で動きます。</p></div>
+ <div><h3>動画から切り抜く</h3><p>「動画から切り抜く」で動画を選び、使いたい場面の始まりと終わりを決めます。拡大とドラッグで、写す場所も切り取れます。文字やキャラも足せます。</p></div>
  <div><h3>写真や動画を使うとき</h3><p>読み込んだものは、この端末の中だけで処理します。どこにも送りません。自分で撮ったものか、使ってよいものだけを使ってください。</p></div>
 </div></div></section>
 </main>
@@ -105,7 +109,7 @@ const SIZES={s:['軽い（2MBまで）',2,400],m:['ふつう（8MBまで）',8,4
 const CC=['#ffffff','#ffd84d','#ff9fbe','#8fdcff','#b6e86a','#c9a7ff','#ff8a4c','#6b7280'];
 const BC=['#ffd84d','#ff7aa8','#59c8f5','#ff5a4c','#9be15d','#8a6cf0','#ffffff','#20121c'];
 const T=(t,style='pop',motion='pop',font='Dela Gothic One',y=.2,s=.2,x=.5,rot=0)=>({t,style,motion,font,x,y,s,rot,c:null});
-const base=()=>({shape:'sq',dur:2,fps:15,size:'m',bg:{type:'rays',a:'#ffd84d',b:'#ffe98f'},ch:{on:true,color:'#ffffff',face:'laugh',motion:'bounce',acc:'none',x:.5,y:.66,s:.27},texts:[],fx:[],draw:[],pen:'#f0386b',penw:.02,fit:'cover'});
+const base=()=>({shape:'sq',dur:2,fps:15,size:'m',bg:{type:'rays',a:'#ffd84d',b:'#ffe98f'},ch:{on:true,color:'#ffffff',face:'laugh',motion:'bounce',acc:'none',x:.5,y:.66,s:.27},texts:[],fx:[],draw:[],pen:'#f0386b',penw:.02,fit:'cover',crop:{z:1,x:.5,y:.5}});
 const mk=(name,bg,ch,texts,fx,dur=2)=>{const o=base();o.bg={type:bg[0],a:bg[1],b:bg[2]};Object.assign(o.ch,ch);o.texts=texts;o.fx=fx;o.dur=dur;return[name,o]};
 const TPL=[
  mk('草',['rays','#b6e86a','#d3f59a'],{face:'laugh',motion:'shake',color:'#ffffff',acc:'sprout'},[T('草','grass','slam','Dela Gothic One',.2,.32)],['laughs']),
@@ -134,8 +138,8 @@ function background(g,w,h,t,d,o,m){
  const b=o.bg,L=Math.max(w,h);
  if(b.type==='clear')return;
  if(b.type==='media'&&m&&m.frames.length){
-  const f=m.frames[Math.min(m.frames.length-1,Math.floor(t/d*m.frames.length))],k=(o.fit==='contain'?Math.min:Math.max)(w/f.width,h/f.height);
-  g.fillStyle=b.a;g.fillRect(0,0,w,h);g.drawImage(f,(w-f.width*k)/2,(h-f.height*k)/2,f.width*k,f.height*k);return}
+  const f=m.frames[Math.min(m.frames.length-1,Math.floor(t/d*m.frames.length))],q=o.crop||{z:1,x:.5,y:.5},k=(o.fit==='contain'?Math.min:Math.max)(w/f.width,h/f.height)*q.z;
+  g.fillStyle=b.a;g.fillRect(0,0,w,h);g.drawImage(f,(w-f.width*k)*q.x,(h-f.height*k)*q.y,f.width*k,f.height*k);return}
  g.fillStyle=b.a;
  if(b.type==='grad'){const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,b.a);q.addColorStop(1,b.b);g.fillStyle=q}
  g.fillRect(0,0,w,h);g.fillStyle=b.b;
@@ -321,18 +325,24 @@ async function makeGif(o,onp=()=>{},lim){
  throw Error('この設定では小さくできませんでした。長さを短くしてください。')}
 
 /* ---------- 写真・動画 ---------- */
-const KEEP=640;
-const shrink=(src,w,h)=>{const k=Math.min(1,KEEP/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
+const KEEP=640,VKEEP=innerWidth>700?800:640,VFPS=15,VMAX=6;
+const shrink=(src,w,h,keep=KEEP)=>{const k=Math.min(1,keep/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
 async function loadMedia(files){
  const list=[...files];if(!list.length)return false;const v=list.find(f=>f.type.startsWith('video/')),frames=[];
  if(v){const el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';el.src=URL.createObjectURL(v);
   await new Promise((ok,ng)=>{el.onloadeddata=ok;el.onerror=()=>ng(Error('この動画は読み込めません。MP4で試してください。'))});
-  media={kind:'video',el,total:Number.isFinite(el.duration)?el.duration:10,start:0,frames};await cutVideo();return true}
+  const total=Number.isFinite(el.duration)?el.duration:10,view=document.createElement('video');view.controls=true;view.playsInline=true;view.preload='auto';view.src=el.src;view.setAttribute('aria-label','読み込んだ動画');
+  if(media&&media.el)URL.revokeObjectURL(media.el.src);
+  media={kind:'video',el,view,total,start:0,frames};S.dur=clamp(Math.min(3,Math.floor(total*10)/10),.5,VMAX);await cutVideo();return true}
  const gif=list.find(f=>f.type==='image/gif');
  if(gif&&window.ImageDecoder){const d=new ImageDecoder({data:await gif.arrayBuffer(),type:'image/gif'});await d.tracks.ready;await d.completed;const n=Math.min(120,d.tracks.selectedTrack.frameCount);let us=0;for(let i=0;i<n;i++){const{image}=await d.decode({frameIndex:i});us+=image.duration||1e5;frames.push(shrink(image,image.displayWidth,image.displayHeight));image.close()}media={kind:'gif',frames,dur:clamp(Math.round(us/5e5)/2,.5,6)};return true}
  for(const f of list.filter(f=>f.type.startsWith('image/')).slice(0,30)){try{const b=await createImageBitmap(f);frames.push(shrink(b,b.width,b.height));b.close()}catch{throw Error(f.name+' は読み込めません。JPEGかPNGで試してください。')}}
  if(!frames.length)throw Error('写真か動画を選んでください。');media={kind:'image',frames};return true}
-async function cutVideo(){const m=media,n=Math.round(S.dur*12),fr=[];for(let i=0;i<n;i++){await new Promise(ok=>{const to=setTimeout(ok,3000);m.el.onseeked=()=>{clearTimeout(to);ok()};m.el.currentTime=Math.min(m.total-.02,m.start+i/12+.001)});fr.push(shrink(m.el,m.el.videoWidth,m.el.videoHeight));say(`動画を読み込み中… ${Math.round((i+1)/n*100)}%`)}m.frames=fr;say('')}
+let cutNo=0;
+async function cutVideo(){const m=media,me=++cutNo,n=Math.max(2,Math.round(S.dur*VFPS)),fr=[];
+ while(m.busy)await new Promise(r=>setTimeout(r,30));if(me!==cutNo)return;m.busy=true;
+ try{for(let i=0;i<n;i++){if(me!==cutNo||media!==m)return;await new Promise(ok=>{const to=setTimeout(ok,3000);m.el.onseeked=()=>{clearTimeout(to);ok()};m.el.currentTime=clamp(m.start+i/VFPS+.001,0,Math.max(0,m.total-.02))});fr.push(shrink(m.el,m.el.videoWidth,m.el.videoHeight,VKEEP));say(`切り抜き中… ${Math.round((i+1)/n*100)}%`)}
+  m.frames=fr;t0=performance.now();say('')}finally{m.busy=false}}
 
 /* ---------- 画面 ---------- */
 const cv=$('#cv'),cg=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -357,7 +367,7 @@ $('#undo').onclick=()=>swap(hist,fut);$('#redo').onclick=()=>swap(fut,hist);
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||/TEXTAREA|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?swap(fut,hist):swap(hist,fut)}if(k==='y'){e.preventDefault();swap(fut,hist)}});
 $('#tpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;snap();const k=S.size;S=structuredClone(TPL[b.dataset.i][1]);S.size=k;sel=0;t0=performance.now();changed()};
 
-const TABS={ch:'キャラ',tx:'文字',bg:'背景・写真',fx:'効果',pen:'手描き',set:'形と長さ'};
+const TABS={vid:'動画',ch:'キャラ',tx:'文字',bg:'背景・写真',fx:'効果',pen:'手描き',set:'形と長さ'};
 const chips=(id,map,cur)=>`<div class="chips" data-k="${id}">${Object.entries(map).map(([k,v])=>`<button class="b" data-v="${esc(k)}" aria-pressed="${Array.isArray(cur)?cur.includes(k):cur===k}">${Array.isArray(v)?v[0]:v}</button>`).join('')}</div>`;
 const sws=(id,l,cur)=>`<div class="row" data-k="${id}">${l.map(c=>`<button class="sw" style="background:${c}" data-v="${c}" aria-label="色 ${c}" aria-pressed="${c===cur}"></button>`).join('')}<input type="color" id="i-${id.replace('.','-')}" data-c="${id}" value="${esc(cur)}" aria-label="ほかの色"></div>`;
 const rng=(id,l,v,a,b,s)=>`<div><label class="lb" for="r-${id.replace('.','-')}">${l}</label><input type="range" id="r-${id.replace('.','-')}" data-r="${id}" min="${a}" max="${b}" step="${s}" value="${v}"></div>`;
@@ -365,13 +375,24 @@ const fs=(l,h)=>`<fieldset><legend>${l}</legend>${h}</fieldset>`;
 function pane(){
  $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="b" role="tab" data-tab="${k}" aria-selected="${k===tab}">${v}</button>`).join('');
  const x=S.texts[sel],c=S.ch;let h='';
+ if(tab==='vid'){const v=media&&media.kind==='video'&&media;h=fs(v?'別の動画にする':'動画を選ぶ',`<input type="file" id="vfile" accept="video/*"><label class="b" for="vfile">${v?'選びなおす':'動画ファイルを選ぶ'}</label><p id="note" aria-live="polite" style="margin:6px 0 0">${esc(note)}</p>`)
+  +(v?'<div id="vslot"></div><p id="vinfo"></p>'+fs('使うところを決める','<div class="row" style="margin-bottom:8px"><button class="b" id="vin">今の場面から</button><button class="b" id="vout">今の場面まで</button></div><small>動画を止めて押すか、下のつまみで決めます。長さは6秒までです。</small>')
+   +rng('vstart','始まり',v.start,0,Math.max(0,v.total-.5).toFixed(1),.1)+rng('vend','終わり',(v.start+S.dur).toFixed(1),Math.min(.5,v.total).toFixed(1),v.total.toFixed(1),.1)
+   +(S.bg.type==='media'?rng('crop.z','拡大（いらない所を切る）',S.crop.z,1,4,.05)+'<p style="margin:0 0 12px"><small>プレビューの動画をドラッグすると、写る場所を動かせます。</small></p>'+fs('形',chips('shape',SHAPES,S.shape)):'<button class="b" id="vuse">この動画を背景に使う</button> ')
+   +'<div class="row"><button class="b" id="vtx">＋ 文字を足す</button><button class="b" id="vch">'+(S.ch.on?'キャラを消す':'＋ キャラを足す')+'</button></div>'
+   :'<p>配信や録画の好きな場面を、6秒までのGIFにできます。動画はこの端末の中だけで処理し、どこにも送りません。</p>')}
  if(tab==='ch')h=fs('キャラを出す',chips('ch.on',{yes:'出す',no:'出さない'},c.on?'yes':'no'))+(c.on?fs('顔',chips('ch.face',FACES,c.face))+fs('動き',chips('ch.motion',CM,c.motion))+fs('かぶりもの',chips('ch.acc',ACC,c.acc))+fs('体の色',sws('ch.color',CC,c.color))+rng('ch.s','大きさ',c.s,.1,.55,.01):'');
  if(tab==='tx')h=`<fieldset><legend>文字を選ぶ</legend><div class="chips">${S.texts.map((q,i)=>`<button class="b" data-sel="${i}" aria-pressed="${i===sel}">${esc(q.t.split('\n')[0].slice(0,8)||'（空）')}</button>`).join('')}${S.texts.length<5?'<button class="b" id="add">＋ 文字を足す</button>':''}</div></fieldset>`+(x?`<fieldset><label class="lb" for="txt">ことば（改行できます）</label><textarea id="txt" maxlength="60">${esc(x.t)}</textarea></fieldset>`+fs('見た目',chips('tx.style',STYLES,x.style))+fs('書体',chips('tx.font',FONTS,x.font))+fs('出かた',chips('tx.motion',TM,x.motion))+`<div class="two">${rng('tx.s','大きさ',x.s,.06,.5,.01)}${rng('tx.rot','かたむき',x.rot,-45,45,1)}</div>`+fs('色を変える（上・下・ふち・外ふち）',`<div class="row">${(x.c||STYLES[x.style].slice(1)).map((q,i)=>`<input type="color" id="tc${i}" data-tc="${i}" value="${esc(q)}" aria-label="文字の色${i+1}">`).join('')}</div>`)+'<button class="b" id="del">この文字を消す</button>':'');
- if(tab==='bg')h=fs('写真・動画・GIFを読み込む',`<input type="file" id="file" accept="image/*,video/*" multiple><label class="b" for="file">ファイルを選ぶ</label> <small>写真は30枚まで。順番にパラパラ表示します。</small><p id="note" aria-live="polite" style="margin:6px 0 0">${esc(note)}</p>`)+fs('背景',chips('bg.type',media?BG:Object.fromEntries(Object.entries(BG).filter(([k])=>k!=='media')),S.bg.type))+(S.bg.type==='media'?fs('写真の入れ方',chips('fit',{cover:'全面',contain:'全体を見せる'},S.fit))+(media&&media.kind==='video'?rng('vstart','動画の始まり',media.start,0,Math.max(0,media.total-S.dur).toFixed(1),.1):''):'')+(S.bg.type==='clear'?'<p>透明にすると、キャラと文字だけのGIFになります。</p>':fs('色',sws('bg.a',BC,S.bg.a))+(['color','media'].includes(S.bg.type)?'':fs('模様の色',sws('bg.b',BC,S.bg.b))));
+ if(tab==='bg')h=fs('写真・動画・GIFを読み込む',`<input type="file" id="file" accept="image/*,video/*" multiple><label class="b" for="file">ファイルを選ぶ</label> <small>写真は30枚まで。順番にパラパラ表示します。</small><p id="note" aria-live="polite" style="margin:6px 0 0">${esc(note)}</p>`)+fs('背景',chips('bg.type',media?BG:Object.fromEntries(Object.entries(BG).filter(([k])=>k!=='media')),S.bg.type))+(S.bg.type==='media'?fs('写真の入れ方',chips('fit',{cover:'全面',contain:'全体を見せる'},S.fit))+rng('crop.z','拡大',S.crop.z,1,4,.05)+(media&&media.kind==='video'?'<button class="b" id="tovid">使う場面を選びなおす</button>':''):'')+(S.bg.type==='clear'?'<p>透明にすると、キャラと文字だけのGIFになります。</p>':fs('色',sws('bg.a',BC,S.bg.a))+(['color','media'].includes(S.bg.type)?'':fs('模様の色',sws('bg.b',BC,S.bg.b))));
  if(tab==='fx')h=fs('いくつでも重ねられます',chips('fx',FX,S.fx));
  if(tab==='pen')h=`<p style="margin-top:0">プレビューの上に指やマウスで描くと、線がぷるぷる動きます。</p>`+fs('線の色',sws('pen',['#f0386b','#3a0f2b','#ffffff','#ffd84d','#59c8f5','#4fbf3a'],S.pen))+rng('penw','線の太さ',S.penw,.006,.08,.002)+'<div class="row"><button class="b" id="pback">1本戻す</button><button class="b" id="pclr">全部消す</button></div>';
- if(tab==='set')h=fs('形',chips('shape',SHAPES,S.shape))+fs('ファイルの大きさ',chips('size',SIZES,S.size)+'<small>超えそうなときは、自動で小さくします。</small>')+`<div class="two">${rng('dur','長さ：<span id="dv">'+S.dur+'</span>秒',S.dur,.5,6,.5)}${rng('fps','なめらかさ：1秒に<span id="fv">'+S.fps+'</span>枚',S.fps,8,25,1)}</div>`;
- $('#pane').innerHTML=h;pen=tab==='pen'}
+ if(tab==='set')h=fs('形',chips('shape',SHAPES,S.shape))+fs('ファイルの大きさ',chips('size',SIZES,S.size)+'<small>超えそうなときは、自動で小さくします。</small>')+`<div class="two">${rng('dur','長さ：<span id="dv">'+S.dur+'</span>秒',S.dur,.5,6,.1)}${rng('fps','なめらかさ：1秒に<span id="fv">'+S.fps+'</span>枚',S.fps,8,25,1)}</div>`;
+ $('#pane').innerHTML=h;pen=tab==='pen';const vs=$('#vslot');if(vs)vs.append(media.view);else if(media&&media.view)media.view.pause();vinfo()}
+const sec=v=>v>=60?Math.floor(v/60)+'分'+(v%60).toFixed(1)+'秒':v.toFixed(1)+'秒';
+function vinfo(){const e=$('#vinfo');if(e&&media)e.textContent=`使うところ：${sec(media.start)} 〜 ${sec(media.start+S.dur)}（${S.dur.toFixed(1)}秒）`}
+const r1=v=>Math.round(v*10)/10;
+function range(a,b,by){const T=media.total;if(by==='in'){a=clamp(a,0,T-.5);b=b>a+.4&&b-a<=VMAX?b:Math.min(T,a+S.dur)}else{b=clamp(b,.5,T);a=b>a+.4&&b-a<=VMAX?a:Math.max(0,b-(b<=a+.4?S.dur:VMAX))}media.start=r1(a);S.dur=clamp(r1(b-media.start),.5,VMAX);const p=$('#r-vstart'),q=$('#r-vend');if(p)p.value=media.start;if(q)q.value=media.start+S.dur;vinfo();save()}
+$('#govid').onclick=()=>{tab='vid';pane();$('#panel').scrollIntoView({block:'nearest'});const f=$('#vfile');if(f&&!(media&&media.kind==='video'))f.click()};
 const put=(k,v)=>{const[a,b]=k.split('.');if(a==='tx'){const x=S.texts[sel];x[b]=v;if(b==='style')x.c=null}else if(a==='fx')S.fx=S.fx.includes(v)?S.fx.filter(q=>q!==v):[...S.fx,v];else if(k==='ch.on')S.ch.on=v==='yes';else if(b)S[a][b]=v;else S[a]=v};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;pane();$(`[data-tab=${tab}]`).focus({preventScroll:true})}};
 const P=$('#pane');
@@ -381,19 +402,24 @@ P.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(g){snap();put(g,b.dataset.v);if(!/color|bg|pen/.test(g))t0=performance.now();changed();const q=P.querySelector(`[data-k="${g}"] [data-v="${CSS.escape(b.dataset.v)}"]`);if(q)q.focus({preventScroll:true});return}
  if(b.id==='add'){snap();S.texts.push(T('文字','pop','pop','Mochiy Pop One',.5,.16));sel=S.texts.length-1}
  else if(b.id==='del'){snap();S.texts.splice(sel,1);sel=0}
+ else if(b.id==='vin'||b.id==='vout'){const t=media.view.currentTime;media.view.pause();if(b.id==='vin')range(t,media.start+S.dur,'in');else range(media.start,t,'out');cutVideo();return}
+ else if(b.id==='vuse'){snap();S.bg.type='media'}
+ else if(b.id==='vch'){snap();S.ch.on=!S.ch.on}
+ else if(b.id==='vtx'){if(S.texts.length>4)return;snap();S.texts.push(T('文字','pop','pop','Mochiy Pop One',.82,.16));sel=S.texts.length-1;tab='tx'}
+ else if(b.id==='tovid')tab='vid'
  else if(b.id==='pback'){if(!S.draw.length)return;snap();S.draw.pop()}
  else if(b.id==='pclr'){if(!S.draw.length)return;snap();S.draw=[]}else return;
  changed()};
 let held=null;const once=k=>{if(held!==k){snap();held=k}};
 P.oninput=e=>{const el=e.target,d=el.dataset;
  if(el.id==='txt'){once('txt'+sel);S.texts[sel].t=el.value;save();fonts(S);P.querySelector(`[data-sel="${sel}"]`).textContent=el.value.split('\n')[0].slice(0,8)||'（空）'}
- else if(d.r==='vstart')media.start=+el.value;
+ else if(d.r==='vstart'||d.r==='vend'){const v=+el.value,t=d.r==='vstart';t?range(v,media.start+S.dur,'in'):range(media.start,v,'out');media.view.pause();media.view.currentTime=t?media.start:media.start+S.dur}
  else if(d.r){once(d.r);put(d.r,+el.value);if(d.r==='dur')$('#dv').textContent=S.dur;if(d.r==='fps')$('#fv').textContent=S.fps;save()}
  else if(d.c){once(d.c);put(d.c,el.value);save()}
  else if(d.tc){once('tc');const x=S.texts[sel];x.c=x.c||STYLES[x.style].slice(1);x.c[d.tc]=el.value;save()}};
 P.onchange=async e=>{held=null;const el=e.target;
- if(el.id==='file'){try{say('読み込み中…');if(await loadMedia(el.files)){snap();S.bg.type='media';if(media.dur)S.dur=media.dur;t0=performance.now();say('');changed()}else say('')}catch(x){say(x.message)}}
- else if(media&&media.kind==='video'&&(el.dataset.r==='vstart'||el.dataset.r==='dur')){media.start=clamp(media.start,0,Math.max(0,media.total-S.dur));await cutVideo()}};
+ if(el.id==='file'||el.id==='vfile'){const V=el.id==='vfile';try{say('読み込み中…');const old=JSON.stringify(S);if(await loadMedia(el.files)){hist.push(old);fut=[];btns();S.bg.type='media';S.crop={z:1,x:.5,y:.5};if(V&&media.kind==='video'){S.ch.on=false;S.texts=[];S.fx=[];S.draw=[];const a=media.el.videoWidth/media.el.videoHeight;S.shape=a>1.2?'wide':a<.8?'tall':'sq'}if(media.dur)S.dur=media.dur;t0=performance.now();say('');changed()}else say('')}catch(x){say(x.message)}}
+ else if(media&&media.kind==='video'&&['vstart','vend','dur'].includes(el.dataset.r)){media.start=clamp(media.start,0,Math.max(0,media.total-S.dur));await cutVideo()}};
 P.addEventListener('focusout',()=>held=null);
 
 let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
@@ -401,9 +427,10 @@ cv.onpointerdown=e=>{const[x,y]=pos(e);try{cv.setPointerCapture(e.pointerId)}cat
  if(pen){snap();S.draw.push({c:S.pen,w:S.penw,p:[[x,y]]});drag={pen:1};return}
  const w=cv.width,h=cv.height;for(let i=S.texts.length-1;i>=0;i--){const q=S.texts[i],b=layout(cg,w,h,q);if(Math.abs(x-q.x)*w<b.W/2+14&&Math.abs(y-q.y)*h<b.H/2+14){drag={o:q,dx:q.x-x,dy:q.y-y};sel=i;tab='tx';pane();break}}
  if(!drag&&S.ch.on){const R=Math.min(w,h)*S.ch.s;if(Math.hypot((x-S.ch.x)*w,(y-S.ch.y)*h)<R*1.15)drag={o:S.ch,dx:S.ch.x-x,dy:S.ch.y-y}}
+ if(!drag&&S.bg.type==='media'&&media&&media.frames.length){const f=media.frames[0],k=(S.fit==='contain'?Math.min:Math.max)(w/f.width,h/f.height)*S.crop.z;drag={crop:1,x,y,cx:S.crop.x,cy:S.crop.y,ex:f.width*k/w-1,ey:f.height*k/h-1}}
  if(drag){drag.s=JSON.stringify(S);cv.style.cursor='grabbing'}};
 cv.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);if(drag.pen){const p=S.draw.at(-1).p,l=p.at(-1);if(Math.hypot(x-l[0],y-l[1])>.008&&p.length<600)p.push([+x.toFixed(4),+y.toFixed(4)]);return}
- if(!drag.m){drag.m=1;hist.push(drag.s);fut=[];btns()}drag.o.x=clamp(x+drag.dx,-.1,1.1);drag.o.y=clamp(y+drag.dy,-.1,1.1)};
+ if(!drag.m){drag.m=1;hist.push(drag.s);fut=[];btns()}if(drag.crop){if(drag.ex>.01)S.crop.x=clamp(drag.cx-(x-drag.x)/drag.ex);if(drag.ey>.01)S.crop.y=clamp(drag.cy-(y-drag.y)/drag.ey);return}drag.o.x=clamp(x+drag.dx,-.1,1.1);drag.o.y=clamp(y+drag.dy,-.1,1.1)};
 cv.onpointerup=cv.onpointercancel=()=>{if(drag){save();drag=null;cv.style.cursor=''}};
 
 let url=null;
