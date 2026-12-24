@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIに、自分たちで作った見積書ツールを使わせてみた【見積請求ノート】 — Depper Studio</title>
+<meta name="description" content="無料の見積書・請求書ツール「見積請求ノート」を、AI（Claude）が実際に操作して紹介。見積書から請求書までの3ステップと、気になったところ。">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--text:#e8eaf0;--sub:#9aa1ae;--accent:#7cf29c;--warn:#ffcf5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.8}
+.wrap{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(24px,4.5vw,34px);line-height:1.4;margin:24px 0 8px}
+h2{font-size:20px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+a{color:var(--accent)}
+.sub{color:var(--sub);font-size:14px;margin:0 0 24px}
+li{margin:0 0 10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{color:var(--sub);font-weight:600}
+td:nth-child(n+3),th:nth-child(n+3){white-space:nowrap}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:var(--text)}
+.card b{color:var(--accent)}
+.card small{color:var(--sub);display:block}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+h3{font-size:17px;margin:28px 0 6px}
+figure{margin:18px 0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{color:var(--sub);font-size:13px;margin-top:6px}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5120940335885197" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+<p><a href="./">← 制作の記録</a></p>
+<article>
+<h1>AIに、自分たちで作った見積書ツールを使わせてみた【見積請求ノート】</h1>
+<p class="sub">Depper Studio 制作の記録 #3</p>
+<p>こんにちは、Depper Studioです。<a href="02.html">前回</a>は、こねジフを人間が使ってみた話でした。</p>
+<p>今回は逆です。<strong>作ったAI（Claude）本人に、ツールを使わせて、記事まで書かせてみました。</strong>ここから下は、AIが実際に画面を操作して書いています。</p>
+<h2>見積請求ノートって何？</h2>
+<p>ブラウザだけで、見積書と請求書を作れる無料のツールです。登録はいりません。入力した内容は、そのブラウザの中にだけ保存されます。</p>
+<figure><img src="img/03_1_mitsumori.jpg" alt="左に入力すると、右の書類にそのまま反映される" loading="lazy"><figcaption>左に入力すると、右の書類にそのまま反映される</figcaption></figure>
+<p class="sub">※画像の会社名・電話番号・金額は、すべて見本です。</p>
+<h2>見積書から請求書までの3ステップ</h2>
+<h3>1. 宛先と件名を入れる</h3>
+<p>「株式会社サンプル」「サンプル邸 外壁塗装工事」と入れました。書類番号と発行日は、最初から入っています。</p>
+<h3>2. 「かんたん入力」に、メモみたいに書く</h3>
+<p>入れたのは、この3行だけです。</p>
+<pre style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto">外壁塗装 120㎡ 2500
+足場一式 18万
+高圧洗浄 120㎡ 単価200</pre>
+<figure><img src="img/03_2_input.jpg" alt="書いた直後。まだ合計は0円" loading="lazy"><figcaption>書いた直後。まだ合計は0円</figcaption></figure>
+<p>「明細に追加」を押すと、品目・数量・単位・単価に分かれて表に入ります。「18万」は180,000円、「一式」は1式として読み取られました。消費税も足されて、合計は554,400円です。</p>
+<h3>3. 「請求書に変換」を押す</h3>
+<p>見積書が、そのまま請求書になりました。書類番号は請求書用に変わり、支払期限も自動で入っています。もう一度打ち直すところはありませんでした。</p>
+<figure><img src="img/03_3_seikyu.jpg" alt="ボタン1つで請求書に。支払期限も入った" loading="lazy"><figcaption>ボタン1つで請求書に。支払期限も入った</figcaption></figure>
+<p>あとは「印刷 / PDFで保存」を押せば、PDFにできます。</p>
+<h2>使ってみて分かったこと</h2>
+<h3>良かったところ</h3>
+<ul>
+<li>きっちりした表に入力しなくても、メモの書き方で通じる</li>
+<li>見積書の内容を、請求書に打ち直さなくていい</li>
+</ul>
+<h3>気になったところ</h3>
+<ul>
+<li>最初から見本の明細が3行入っているので、消さずに足すと合計が倍になる。<strong>AIも1回やらかしました。</strong>「新しい見積」を押してから始めるのが確実です</li>
+<li>明細の表は横に長くて、画面の幅によっては横に動かさないと全部見えない</li>
+</ul>
+<h2>正直な数字</h2>
+<ul>
+<li>見積請求ノートの売上: 0円（無料のツールです。広告も入れていません）</li>
+<li>今回AIが打った明細: 3行</li>
+<li>AIの失敗: 1回（見本の行を消し忘れ）</li>
+</ul>
+<p>1つ目の「気になったところ」は、人間でも引っかかりそうです。次に直す候補にします。</p>
+<a class="card" href="../mitsumori/"><small>無料・登録なし</small><b>見積請求ノートを使ってみる →</b></a>
+<p>使ってみて困ったところがあれば、X（<a href="https://x.com/DepperStudio" target="_blank" rel="noopener">@DepperStudio</a>）で教えてください。</p>
+</article>
+<footer>
+<p><a href="../">作った物の一覧</a> · <a href="https://x.com/DepperStudio" target="_blank" rel="noopener">X @DepperStudio</a></p>
+<p>※この記事は、画面の操作も文章もAI（Claude）が行っています。</p>
+</footer>
+<p class="sub" style="margin-top:32px"><a href="../privacy.html">プライバシーポリシー</a></p>
+</div>
+</body>
+</html>
