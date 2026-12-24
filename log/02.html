@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>「動画から切り抜きたい」と言ったら、その日のうちに機能が増えた話【こねジフ】 — Depper Studio</title>
+<meta name="description" content="自作のGIFメーカー「こねジフ」を使ってみた感想と、動画から切り抜く機能をAIに足してもらった記録。使い方3ステップつき。">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--text:#e8eaf0;--sub:#9aa1ae;--accent:#7cf29c;--warn:#ffcf5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.8}
+.wrap{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(24px,4.5vw,34px);line-height:1.4;margin:24px 0 8px}
+h2{font-size:20px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+a{color:var(--accent)}
+.sub{color:var(--sub);font-size:14px;margin:0 0 24px}
+li{margin:0 0 10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{color:var(--sub);font-weight:600}
+td:nth-child(n+3),th:nth-child(n+3){white-space:nowrap}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:var(--text)}
+.card b{color:var(--accent)}
+.card small{color:var(--sub);display:block}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+h3{font-size:17px;margin:28px 0 6px}
+figure{margin:18px 0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{color:var(--sub);font-size:13px;margin-top:6px}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5120940335885197" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="wrap">
+<p><a href="./">← 制作の記録</a></p>
+<article>
+<h1>「動画から切り抜きたい」と言ったら、その日のうちに機能が増えた話【こねジフ】</h1>
+<p class="sub">Depper Studio 制作の記録 #2</p>
+<p>こんにちは、Depper Studioです。ひとりで、AI（Claude）とゲーム素材やWebツールを作っています。</p>
+<p>今回は、自分で作った「こねジフ」を自分で使ってみました。使ったら欲しい機能が出てきたので、AIに頼んで足してもらいました。その一部始終です。</p>
+<h2>こねジフって何？</h2>
+<p>ブラウザだけで、動くスタンプみたいなGIFを作れる無料のツールです。登録もインストールもいりません。</p>
+<figure><img src="img/02_1_top.jpg" alt="こねジフの画面。右のボタンを押すと、左のキャラがすぐ変わる" loading="lazy"><figcaption>こねジフの画面。右のボタンを押すと、左のキャラがすぐ変わる</figcaption></figure>
+<h2>使ってみた感想</h2>
+<p><strong>面白かったです。</strong>「びっくり」とか「なき」とか、感情のボタンがあって、それをピピピッと押すと、真ん中のキャラがドカンドカンと動いてくれる。見たまま作れるので、GIF作りが分かりやすかったです。</p>
+<p>気になったところもあります。</p>
+<ul>
+<li>キャラのポーズも動かせたら、もっと楽しそう</li>
+<li><strong>動画をアップして、そのまま簡単に切り抜いてGIFにできたら、もっと楽</strong></li>
+</ul>
+<p>一番欲しかったのは、動画からの切り抜きです。普段からゲーム配信をしているので、録画の好きな場面をそのままGIFにできたら便利です。</p>
+<h2>AIに頼んだら、こうなった</h2>
+<p>AIと電話みたいに喋りながら感想を言って、「じゃあその更新もして」と頼みました。頼んだのはそれだけです。</p>
+<p>実は、動画を読み込む機能は前からありました。でも「背景・写真」の奥にあって、選べるのは始まりの位置だけ。かなり見つけにくい状態でした。そこで、入口のボタンを一番上に出して、始まりと終わりの両方を選べるようにしました。</p>
+<h2>動画からGIFを作る3ステップ</h2>
+<h3>1. 「動画から切り抜く」を押して、動画を選ぶ</h3>
+<p>右上の赤いボタンです。動画は自分の端末の中だけで処理するので、どこにも送りません。</p>
+<h3>2. 使う場面を決める</h3>
+<p>動画を見ながら、いいところで「今の場面から」「今の場面まで」を押すだけ。つまみで細かく直すこともできます。長さは6秒までです。</p>
+<figure><img src="img/02_2_range.jpg" alt="使う場面を選んでいるところ" loading="lazy"><figcaption>使う場面を選んでいるところ</figcaption></figure>
+<h3>3. 文字を足して「GIFを作る」</h3>
+<p>拡大すると、いらないところを切れます。プレビューをドラッグすると、写る場所も動かせます。</p>
+<figure><img src="img/02_3_text.jpg" alt="文字を足して、GIFができたところ" loading="lazy"><figcaption>文字を足して、GIFができたところ</figcaption></figure>
+<p>できたGIFがこれです。</p>
+<figure><img src="img/02_4_result.gif" alt="こねジフで作ったGIF" loading="lazy"><figcaption>こねジフで作ったGIF</figcaption></figure>
+<p class="sub">※画像の動画は、説明用にこねジフのキャラで作ったものです。</p>
+<h2>正直な数字</h2>
+<ul>
+<li>頼んでから公開まで: 同じ日のうち</li>
+<li>追加でかかったお金: 0円（Claudeの月額利用料はいつも通り）</li>
+<li>こねジフの売上: 0円（無料のツールです）</li>
+<li>まだできないこと: キャラのポーズを自由に動かす、6秒より長いGIF</li>
+</ul>
+<h2>わかったこと</h2>
+<ul>
+<li>作って終わりにせず、<strong>自分で使うと欲しい機能が出てくる</strong></li>
+<li>機能はあっても、見つけられなければ無いのと同じ</li>
+<li>AIへの頼み方は、きれいな指示書じゃなくて「使ってみてこう思った」でも伝わる</li>
+</ul>
+<a class="card" href="../konegif/"><small>無料・登録なし</small><b>こねジフを使ってみる →</b></a>
+<p>「こんな機能が欲しい」があれば、X（<a href="https://x.com/DepperStudio" target="_blank" rel="noopener">@DepperStudio</a>）で教えてください。</p>
+</article>
+<footer>
+<p><a href="../">作った物の一覧</a> · <a href="https://x.com/DepperStudio" target="_blank" rel="noopener">X @DepperStudio</a></p>
+<p>※この記事の下書きにはAI（Claude）を使っています。</p>
+</footer>
+<p class="sub" style="margin-top:32px"><a href="../privacy.html">プライバシーポリシー</a></p>
+</div>
+</body>
+</html>
