@@ -140,7 +140,7 @@ function background(g,w,h,t,d,o,m){
  const b=o.bg,L=Math.max(w,h);
  if(b.type==='clear')return;
  if(b.type==='media'&&m&&m.frames.length){
-  const f=m.frames[Math.min(m.frames.length-1,Math.floor(t/d*m.frames.length))],q=o.crop||{z:1,x:.5,y:.5},k=(o.fit==='contain'?Math.min:Math.max)(w/f.width,h/f.height)*q.z;
+  const f=m.frames[Math.min(m.frames.length-1,Math.floor(t/d*m.frames.length+1e-6))],q=o.crop||{z:1,x:.5,y:.5},k=(o.fit==='contain'?Math.min:Math.max)(w/f.width,h/f.height)*q.z;
   g.fillStyle=b.a;g.fillRect(0,0,w,h);g.drawImage(f,(w-f.width*k)*q.x,(h-f.height*k)*q.y,f.width*k,f.height*k);return}
  g.fillStyle=b.a;
  if(b.type==='grad'){const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,b.a);q.addColorStop(1,b.b);g.fillStyle=q}
@@ -341,10 +341,39 @@ async function loadMedia(files){
  for(const f of list.filter(f=>f.type.startsWith('image/')).slice(0,30)){try{const b=await createImageBitmap(f);frames.push(shrink(b,b.width,b.height));b.close()}catch{throw Error(f.name+' は読み込めません。JPEGかPNGで試してください。')}}
  if(!frames.length)throw Error('写真か動画を選んでください。');media={kind:'image',frames};return true}
 let cutNo=0;
+const seekTo=(m,t)=>new Promise(ok=>{const to=setTimeout(ok,3000);m.el.onseeked=()=>{clearTimeout(to);ok()};m.el.currentTime=clamp(t+.001,0,Math.max(0,m.total-.02))});
 async function cutVideo(){const m=media,me=++cutNo,n=Math.max(2,Math.round(S.dur*VFPS)),fr=[];
  while(m.busy)await new Promise(r=>setTimeout(r,30));if(me!==cutNo)return;m.busy=true;
- try{for(let i=0;i<n;i++){if(me!==cutNo||media!==m)return;await new Promise(ok=>{const to=setTimeout(ok,3000);m.el.onseeked=()=>{clearTimeout(to);ok()};m.el.currentTime=clamp(m.start+i/VFPS+.001,0,Math.max(0,m.total-.02))});fr.push(shrink(m.el,m.el.videoWidth,m.el.videoHeight,VKEEP));say(`切り抜き中… ${Math.round((i+1)/n*100)}%`)}
+ try{for(let i=0;i<n;i++){if(me!==cutNo||media!==m)return;await seekTo(m,m.start+i/VFPS);fr.push(shrink(m.el,m.el.videoWidth,m.el.videoHeight,VKEEP));say(`切り抜き中… ${Math.round((i+1)/n*100)}%`)}
   m.frames=fr;t0=performance.now();say('')}finally{m.busy=false}}
+
+/* つなぎ目さがし：選んだ範囲の前後1秒まで小さなコマで調べ、最初と最後の絵と動く向きが近い組を選ぶ */
+const lsay=s=>{if(media)media.lmsg=s;const e=$('#lmsg');if(e)e.textContent=s};
+function bestLoop(px,want){
+ const N=px.length,D=Array.from({length:N},()=>new Float32Array(N));
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=px[i],b=px[j];let v=0;for(let k=0;k<a.length;k+=4)v+=Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2]);D[i][j]=D[j][i]=v/(a.length*.75)}
+ const sum=[0];for(let i=1;i<N;i++)sum[i]=sum[i-1]+D[i-1][i];
+ const all=sum[N-1]/(N-1);if(!(all>.15))return{still:true};
+ const lo=Math.max(8,Math.round(want*.5)),hi=Math.min(VMAX*VFPS,Math.round(want*1.6));let best=null;
+ for(let i=0;i<N;i++)for(let j=i+lo;j<=Math.min(N-1,i+hi);j++){
+  const mv=(sum[j]-sum[i])/(j-i);if(mv<all*.5)continue;
+  let v=2*D[i][j],q=2;if(i>0){v+=D[i-1][j-1];q++}if(j<N-1){v+=D[i+1][j+1];q++}
+  const gap=v/q/mv,score=gap+.35*Math.abs(Math.log((j-i)/want));if(!best||score<best.score)best={i,j,gap,score}}
+ return best||{none:true}}
+async function findLoop(){const m=media,me=++cutNo,ok=()=>me===cutNo&&media===m;
+ while(m.busy)await new Promise(r=>setTimeout(r,30));if(!ok())return;m.busy=true;let res,from;
+ const old={start:m.start,dur:S.dur};
+ try{const back=Math.floor(Math.min(1,m.start)*VFPS+1e-6);from=Math.max(0,m.start-back/VFPS);
+  const n=Math.floor((Math.min(m.total-.03,m.start+S.dur+1)-from)*VFPS+1e-6)+1,px=[],c=document.createElement('canvas'),k=48/Math.max(m.el.videoWidth,m.el.videoHeight);
+  c.width=Math.max(4,Math.round(m.el.videoWidth*k));c.height=Math.max(4,Math.round(m.el.videoHeight*k));const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
+  for(let i=0;i<n;i++){if(!ok())return;await seekTo(m,from+i/VFPS);if(!ok())return;g.drawImage(m.el,0,0,c.width,c.height);px.push(g.getImageData(0,0,c.width,c.height).data);lsay(`つなぎ目を探しています… ${Math.round((i+1)/n*100)}%`)}
+  res=n<10?{none:true}:bestLoop(px,Math.round(S.dur*VFPS))}finally{m.busy=false}
+ if(!ok())return;
+ if(res.still)return lsay('ほとんど動いていないので、そのままでもつなぎ目は目立ちません。');
+ if(res.none||res.gap>2.2)return lsay('近くに、きれいにつながる場所が見つかりませんでした。同じ動きをくり返している場面を選んで、もう一度試してください。');
+ m.old=old;m.start=from+res.i/VFPS;S.dur=+((res.j-res.i)/VFPS).toFixed(4);save();
+ m.lmsg=(res.gap<=1.3?'きれいにつながる場所に合わせました。':'いちばん近い場所に合わせました。少しカクッとするかもしれません。')+'プレビューで確かめてください。';
+ if(tab==='vid')pane();m.view.pause();m.view.currentTime=m.start;await cutVideo()}
 
 /* ---------- 画面 ---------- */
 const cv=$('#cv'),cg=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -380,6 +409,7 @@ function pane(){
  if(tab==='vid'){const v=media&&media.kind==='video'&&media;h=fs(v?'別の動画にする':'動画を選ぶ',`<input type="file" id="vfile" accept="video/*"><label class="b" for="vfile">${v?'選びなおす':'動画ファイルを選ぶ'}</label><p id="note" aria-live="polite" style="margin:6px 0 0">${esc(note)}</p>`)
   +(v?'<div id="vslot"></div><p id="vinfo"></p>'+fs('使うところを決める','<div class="row" style="margin-bottom:8px"><button class="b" id="vin">今の場面から</button><button class="b" id="vout">今の場面まで</button></div><small>動画を止めて押すか、下のつまみで決めます。長さは6秒までです。</small>')
    +rng('vstart','始まり',v.start,0,Math.max(0,v.total-.5).toFixed(1),.1)+rng('vend','終わり',(v.start+S.dur).toFixed(1),Math.min(.5,v.total).toFixed(1),v.total.toFixed(1),.1)
+   +fs('ずっとくり返すGIFにする','<div class="row" style="margin-bottom:8px"><button class="b" id="vloop">つなぎ目を自動で探す</button>'+(v.old?'<button class="b" id="vback">前の範囲に戻す</button>':'')+'</div><small>選んだところの近くから、最初と最後が自然につながる場所を探します。</small><p id="lmsg" aria-live="polite" style="margin:6px 0 0;font-weight:800">'+esc(v.lmsg||'')+'</p>')
    +(S.bg.type==='media'?rng('crop.z','拡大（いらない所を切る）',S.crop.z,1,4,.05)+'<p style="margin:0 0 12px"><small>プレビューの動画をドラッグすると、写る場所を動かせます。</small></p>'+fs('形',chips('shape',SHAPES,S.shape)):'<button class="b" id="vuse">この動画を背景に使う</button> ')
    +'<div class="row"><button class="b" id="vtx">＋ 文字を足す</button><button class="b" id="vch">'+(S.ch.on?'キャラを消す':'＋ キャラを足す')+'</button></div>'
    :'<p>配信や録画の好きな場面を、6秒までのGIFにできます。動画はこの端末の中だけで処理し、どこにも送りません。</p>')}
@@ -388,12 +418,12 @@ function pane(){
  if(tab==='bg')h=fs('写真・動画・GIFを読み込む',`<input type="file" id="file" accept="image/*,video/*" multiple><label class="b" for="file">ファイルを選ぶ</label> <small>写真は30枚まで。順番にパラパラ表示します。</small><p id="note" aria-live="polite" style="margin:6px 0 0">${esc(note)}</p>`)+fs('背景',chips('bg.type',media?BG:Object.fromEntries(Object.entries(BG).filter(([k])=>k!=='media')),S.bg.type))+(S.bg.type==='media'?fs('写真の入れ方',chips('fit',{cover:'全面',contain:'全体を見せる'},S.fit))+rng('crop.z','拡大',S.crop.z,1,4,.05)+(media&&media.kind==='video'?'<button class="b" id="tovid">使う場面を選びなおす</button>':''):'')+(S.bg.type==='clear'?'<p>透明にすると、キャラと文字だけのGIFになります。</p>':fs('色',sws('bg.a',BC,S.bg.a))+(['color','media'].includes(S.bg.type)?'':fs('模様の色',sws('bg.b',BC,S.bg.b))));
  if(tab==='fx')h=fs('いくつでも重ねられます',chips('fx',FX,S.fx));
  if(tab==='pen')h=`<p style="margin-top:0">プレビューの上に指やマウスで描くと、線がぷるぷる動きます。</p>`+fs('線の色',sws('pen',['#f0386b','#3a0f2b','#ffffff','#ffd84d','#59c8f5','#4fbf3a'],S.pen))+rng('penw','線の太さ',S.penw,.006,.08,.002)+'<div class="row"><button class="b" id="pback">1本戻す</button><button class="b" id="pclr">全部消す</button></div>';
- if(tab==='set')h=fs('形',chips('shape',SHAPES,S.shape))+fs('ファイルの大きさ',chips('size',SIZES,S.size)+'<small>超えそうなときは、自動で小さくします。</small>')+`<div class="two">${rng('dur','長さ：<span id="dv">'+S.dur+'</span>秒',S.dur,.5,6,.1)}${rng('fps','なめらかさ：1秒に<span id="fv">'+S.fps+'</span>枚',S.fps,8,25,1)}</div>`;
+ if(tab==='set')h=fs('形',chips('shape',SHAPES,S.shape))+fs('ファイルの大きさ',chips('size',SIZES,S.size)+'<small>超えそうなときは、自動で小さくします。</small>')+`<div class="two">${rng('dur','長さ：<span id="dv">'+r1(S.dur)+'</span>秒',S.dur,.5,6,.1)}${rng('fps','なめらかさ：1秒に<span id="fv">'+S.fps+'</span>枚',S.fps,8,25,1)}</div>`;
  $('#pane').innerHTML=h;pen=tab==='pen';const vs=$('#vslot');if(vs)vs.append(media.view);else if(media&&media.view)media.view.pause();vinfo()}
 const sec=v=>v>=60?Math.floor(v/60)+'分'+(v%60).toFixed(1)+'秒':v.toFixed(1)+'秒';
 function vinfo(){const e=$('#vinfo');if(e&&media)e.textContent=`使うところ：${sec(media.start)} 〜 ${sec(media.start+S.dur)}（${S.dur.toFixed(1)}秒）`}
 const r1=v=>Math.round(v*10)/10;
-function range(a,b,by){const T=media.total;if(by==='in'){a=clamp(a,0,T-.5);b=b>a+.4&&b-a<=VMAX?b:Math.min(T,a+S.dur)}else{b=clamp(b,.5,T);a=b>a+.4&&b-a<=VMAX?a:Math.max(0,b-(b<=a+.4?S.dur:VMAX))}media.start=r1(a);S.dur=clamp(r1(b-media.start),.5,VMAX);const p=$('#r-vstart'),q=$('#r-vend');if(p)p.value=media.start;if(q)q.value=media.start+S.dur;vinfo();save()}
+function range(a,b,by){const T=media.total;cutNo++;media.old=null;lsay('');const vb=$('#vback');if(vb)vb.remove();if(by==='in'){a=clamp(a,0,T-.5);b=b>a+.4&&b-a<=VMAX?b:Math.min(T,a+S.dur)}else{b=clamp(b,.5,T);a=b>a+.4&&b-a<=VMAX?a:Math.max(0,b-(b<=a+.4?S.dur:VMAX))}media.start=r1(a);S.dur=clamp(r1(b-media.start),.5,VMAX);const p=$('#r-vstart'),q=$('#r-vend');if(p)p.value=media.start;if(q)q.value=media.start+S.dur;vinfo();save()}
 $('#govid').onclick=()=>{tab='vid';pane();$('#panel').scrollIntoView({block:'nearest'});const f=$('#vfile');if(f&&!(media&&media.kind==='video'))f.click()};
 const put=(k,v)=>{const[a,b]=k.split('.');if(a==='tx'){const x=S.texts[sel];x[b]=v;if(b==='style')x.c=null}else if(a==='fx')S.fx=S.fx.includes(v)?S.fx.filter(q=>q!==v):[...S.fx,v];else if(k==='ch.on')S.ch.on=v==='yes';else if(b)S[a][b]=v;else S[a]=v};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;pane();$(`[data-tab=${tab}]`).focus({preventScroll:true})}};
@@ -405,6 +435,8 @@ P.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='add'){snap();S.texts.push(T('文字','pop','pop','Mochiy Pop One',.5,.16));sel=S.texts.length-1}
  else if(b.id==='del'){snap();S.texts.splice(sel,1);sel=0}
  else if(b.id==='vin'||b.id==='vout'){const t=media.view.currentTime;media.view.pause();if(b.id==='vin')range(t,media.start+S.dur,'in');else range(media.start,t,'out');cutVideo();return}
+ else if(b.id==='vloop'){findLoop();return}
+ else if(b.id==='vback'){const o=media.old;if(!o)return;media.start=o.start;S.dur=o.dur;media.old=null;media.lmsg='前の範囲に戻しました。';save();pane();cutVideo();return}
  else if(b.id==='vuse'){snap();S.bg.type='media'}
  else if(b.id==='vch'){snap();S.ch.on=!S.ch.on}
  else if(b.id==='vtx'){if(S.texts.length>4)return;snap();S.texts.push(T('文字','pop','pop','Mochiy Pop One',.82,.16));sel=S.texts.length-1;tab='tx'}
@@ -446,7 +478,7 @@ $('#make').onclick=async()=>{if(busy)return;busy=true;$('#make').disabled=true;c
  }catch(x){out.innerHTML='<p></p>';out.firstChild.textContent='作れませんでした。'+x.message}
  busy=false;$('#make').disabled=false};
 
-window.KONE={makeGif,TPL,render,set:o=>{S=Object.assign(base(),structuredClone(o));changed()},get:()=>S};
+window.KONE={bestLoop,get media(){return media},makeGif,TPL,render,set:o=>{S=Object.assign(base(),structuredClone(o));changed()},get:()=>S};
 pane();btns();fitCv();fonts(S);TPL.forEach(([,o])=>fonts(o));requestAnimationFrame(frame);
 }
 </script></body></html>
