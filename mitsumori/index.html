@@ -153,11 +153,7 @@ code{font-family:var(--font-num);background:var(--bg);padding:0 4px;border-radiu
     <div class="card">
       <h2>かんたん入力</h2>
       <p class="help">1行に1項目。「品目 数量単位 単価」の順で書くと明細になる。「一式」「18万」「2,500円」などもOK。読み取りはこのPCの中だけで行う。</p>
-      <textarea id="quick" rows="5">外壁塗装 120㎡ 2500
-足場一式 18万
-高圧洗浄 120㎡ 単価200
-養生 一式 35,000
-廃材処分 2t 15000</textarea>
+      <textarea id="quick" rows="5" placeholder="例:&#10;外壁塗装 120㎡ 2500&#10;足場一式 18万&#10;高圧洗浄 120㎡ 単価200&#10;養生 一式 35,000&#10;廃材処分 2t 15000"></textarea>
       <div class="row">
         <button class="btn primary" id="bParse">明細に追加</button>
         <span class="help" id="parseMsg"></span>
@@ -374,9 +370,10 @@ $("bParse").onclick=()=>{
   const lines=$("quick").value.split(/\n/);const add=[],ng=[];
   lines.forEach(l=>{const r=parseLine(l);if(!r)return;if(!r.ok)ng.push(r.name);delete r.ok;add.push(r)});
   cur().items.push(...add);renderItems();renderSheet();save();
+  if(add.length)$("quick").value="";
   $("parseMsg").textContent=`${add.length}行を追加した。`+(ng.length?` 単価が読めなかった行: ${ng.join("、")}（明細で直して）`:"");
 };
-$("bNew").onclick=()=>{const d=newDoc("estimate");S.docs.unshift(d);S.cur=d.id;fillForm();save()};
+$("bNew").onclick=()=>{const d=newDoc("estimate");S.docs.unshift(d);S.cur=d.id;fillForm();save();$("quick").value="";$("parseMsg").textContent=""};
 $("bConvert").onclick=()=>{
   const e=cur();const d=today();
   const inv={...JSON.parse(JSON.stringify(e)),id:uid(),type:"invoice",no:nextNo("invoice",d),date:d,due:endOfNextMonth(d),from:e.no,saved:false};
